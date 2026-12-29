@@ -3,7 +3,8 @@ import { useId } from 'react';
 type Props<T extends string> = {
   label: string;
   options: readonly { value: T; label: string; lang?: string }[];
-  value: T;
+  /** Left undefined when none of the options applies. */
+  value: T | undefined;
   onChange: (value: T) => void;
 };
 

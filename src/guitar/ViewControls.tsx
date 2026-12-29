@@ -1,7 +1,9 @@
 import { useRef, type KeyboardEvent, type PointerEvent } from 'react';
+import { ChoiceGroup } from '../ChoiceGroup';
 import type { Messages } from '../i18n/messages';
 import type { Point } from './geometry';
 import { bodyOutline, headstockOutline } from './outlines';
+import { regionOf, regions } from './regions';
 import { frame, guitarPointAt, maxZoom, moveBy, settle, wholeGuitar, zoomAt, type View } from './view';
 
 const buttonStep = 1.5;
@@ -15,7 +17,7 @@ type Props = {
   changeView: (change: (view: View) => View) => void;
 };
 
-/** Zoom buttons, and a small guitar that shows and moves the visible part. */
+/** Zoom buttons, shortcuts to each Region, and a small guitar that shows and moves the visible part. */
 export function ViewControls({ text, view, visibleRatio, changeView }: Props) {
   const grabbedAt = useRef<Point | undefined>(undefined);
 
@@ -73,56 +75,64 @@ export function ViewControls({ text, view, visibleRatio, changeView }: Props) {
 
   return (
     <div className="view-controls">
-      <button
-        type="button"
-        aria-label={text.zoomOut}
-        title={text.zoomOut}
-        disabled={view.zoom <= 1}
-        onClick={() => changeView((latest) => zoomAt(latest, latest, 1 / buttonStep))}
-      >
-        <svg viewBox="0 0 20 20" aria-hidden="true">
-          <path d="M4 10H16" />
+      <div className="zoom-controls">
+        <button
+          type="button"
+          aria-label={text.zoomOut}
+          title={text.zoomOut}
+          disabled={view.zoom <= 1}
+          onClick={() => changeView((latest) => zoomAt(latest, latest, 1 / buttonStep))}
+        >
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M4 10H16" />
+          </svg>
+        </button>
+        <svg
+          className="overview"
+          viewBox={viewBox}
+          role="slider"
+          tabIndex={0}
+          aria-label={text.visiblePart}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={room > 0 ? Math.round(((left - frame.x) / room) * 100) : 0}
+          onPointerDown={grab}
+          onPointerMove={drag}
+          onPointerUp={release}
+          onPointerCancel={release}
+          onKeyDown={moveWithKeys}
+        >
+          <rect className="overview-space" {...frame} />
+          <path d={headstockOutline} />
+          <rect x={0} y={-24} width={460} height={48} />
+          <path d={bodyOutline} />
+          <rect
+            className="overview-visible"
+            x={left}
+            y={top}
+            width={width}
+            height={height}
+            rx={14}
+          />
         </svg>
-      </button>
-      <svg
-        className="overview"
-        viewBox={viewBox}
-        role="slider"
-        tabIndex={0}
-        aria-label={text.visiblePart}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={room > 0 ? Math.round(((left - frame.x) / room) * 100) : 0}
-        onPointerDown={grab}
-        onPointerMove={drag}
-        onPointerUp={release}
-        onPointerCancel={release}
-        onKeyDown={moveWithKeys}
-      >
-        <rect className="overview-space" {...frame} />
-        <path d={headstockOutline} />
-        <rect x={0} y={-24} width={460} height={48} />
-        <path d={bodyOutline} />
-        <rect
-          className="overview-visible"
-          x={left}
-          y={top}
-          width={width}
-          height={height}
-          rx={14}
-        />
-      </svg>
-      <button
-        type="button"
-        aria-label={text.zoomIn}
-        title={text.zoomIn}
-        disabled={view.zoom >= maxZoom}
-        onClick={() => changeView((latest) => zoomAt(latest, latest, buttonStep))}
-      >
-        <svg viewBox="0 0 20 20" aria-hidden="true">
-          <path d="M4 10H16M10 4V16" />
-        </svg>
-      </button>
+        <button
+          type="button"
+          aria-label={text.zoomIn}
+          title={text.zoomIn}
+          disabled={view.zoom >= maxZoom}
+          onClick={() => changeView((latest) => zoomAt(latest, latest, buttonStep))}
+        >
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M4 10H16M10 4V16" />
+          </svg>
+        </button>
+      </div>
+      <ChoiceGroup
+        label={text.region}
+        options={regions.map(({ id }) => ({ value: id, label: text.regions[id] }))}
+        value={regionOf(view)}
+        onChange={(chosen) => changeView(() => regions.find(({ id }) => id === chosen)!.view)}
+      />
     </div>
   );
 }
