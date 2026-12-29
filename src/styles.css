@@ -380,7 +380,8 @@ main p {
 }
 
 .pedal {
-  width: min(32rem, 100vw - 3rem);
+  /* Wide enough for all ten Presets in one row. */
+  width: min(50rem, 100vw - 3rem);
   margin-bottom: 0.5rem;
   padding: 0.75rem 1.25rem 1rem;
   border: 3px solid #14100f;
@@ -412,6 +413,26 @@ main p {
   background: #f58a78;
 }
 
+.pedal[data-preset='chorus'] {
+  background: #8fd0ea;
+}
+
+.pedal[data-preset='phaser'] {
+  background: #f4a9c6;
+}
+
+.pedal[data-preset='tremolo'] {
+  background: #ecd766;
+}
+
+.pedal[data-preset='delay'] {
+  background: #a6b8f2;
+}
+
+.pedal[data-preset='reverb'] {
+  background: #a5dcc8;
+}
+
 .pedal[data-preset='fuzz'] {
   background: #c9a6e6;
 }
@@ -429,6 +450,10 @@ main p {
   flex-wrap: wrap;
 }
 
+.pedal-presets .choice-group span {
+  padding: 0 0.5rem;
+}
+
 .pedal-presets {
   display: flex;
   align-items: center;
@@ -444,11 +469,12 @@ main p {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 1.25rem;
+  gap: 0.5rem;
   margin-top: 0.75rem;
 }
 
 .control {
+  min-width: 5rem;
   display: grid;
   justify-items: center;
   font-size: 1rem;
@@ -794,6 +820,17 @@ main p {
     width: min(44rem, 100vw - 2rem);
     padding: 0.75rem 1rem;
     font-size: 0.9375rem;
+  }
+}
+
+/* All ten Presets still fit in one row on the smallest phones. */
+@media (max-height: 30rem) and (max-width: 48rem) {
+  .pedal-presets .choice-group span {
+    padding: 0 0.25rem;
+  }
+
+  .pedal-presets {
+    margin-inline: -0.25rem;
   }
 }
 

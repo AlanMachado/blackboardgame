@@ -60,6 +60,26 @@ const en = {
       name: 'Fuzz',
       meaning: 'A thick, buzzing sound, like a torn speaker. Common in the rock of the 1960s.',
     },
+    chorus: {
+      name: 'Chorus',
+      meaning: 'Sounds like several guitars playing together, slightly out of tune with each other.',
+    },
+    phaser: {
+      name: 'Phaser',
+      meaning: 'A sweeping, swirling sound that keeps moving while the Note rings.',
+    },
+    tremolo: {
+      name: 'Tremolo',
+      meaning: 'The volume goes up and down by itself, in a steady pulse.',
+    },
+    delay: {
+      name: 'Delay',
+      meaning: 'Repeats what you play, like an echo in the mountains.',
+    },
+    reverb: {
+      name: 'Reverb',
+      meaning: 'Sounds as if you were playing in a large room or a church.',
+    },
   } satisfies Record<PresetId, { name: string; meaning: string }>,
   controls: {
     bass: { name: 'Bass', meaning: 'How strong the low, deep part of the sound is.' },
@@ -67,6 +87,12 @@ const en = {
     treble: { name: 'Treble', meaning: 'How strong the high, bright part of the sound is.' },
     drive: { name: 'Drive', meaning: 'How rough the sound gets. More drive also makes Notes last longer.' },
     tone: { name: 'Tone', meaning: 'Left is darker and softer, right is brighter and sharper.' },
+    speed: { name: 'Speed', meaning: 'How fast the sound moves.' },
+    depth: { name: 'Depth', meaning: 'How strong the movement is. All the way left, there is none.' },
+    time: { name: 'Time', meaning: 'How long each repeat takes to arrive.' },
+    repeats: { name: 'Repeats', meaning: 'How many times the sound comes back before it fades.' },
+    size: { name: 'Size', meaning: 'How large the room is, and how long the sound stays in it.' },
+    mix: { name: 'Mix', meaning: 'How much of the effect is added to the sound of the string.' },
     volume: { name: 'Volume', meaning: 'How loud the sound leaves the pedal.' },
   } satisfies Record<ControlId, { name: string; meaning: string }>,
   pattern: 'Fingerpicking',
@@ -226,6 +252,26 @@ const ptBR: Messages = {
       name: 'Fuzz',
       meaning: 'Um som grosso e zumbido, como o de um alto-falante rasgado. Comum no rock dos anos 1960.',
     },
+    chorus: {
+      name: 'Chorus',
+      meaning: 'Parece que várias guitarras tocam juntas, um pouquinho desafinadas entre si.',
+    },
+    phaser: {
+      name: 'Phaser',
+      meaning: 'Um som que gira e se movimenta enquanto a nota soa.',
+    },
+    tremolo: {
+      name: 'Tremolo',
+      meaning: 'O volume sobe e desce sozinho, em um pulso regular.',
+    },
+    delay: {
+      name: 'Delay',
+      meaning: 'Repete o que você toca, como um eco nas montanhas.',
+    },
+    reverb: {
+      name: 'Reverb',
+      meaning: 'Parece que você está tocando em um salão grande ou em uma igreja.',
+    },
   },
   controls: {
     bass: { name: 'Graves', meaning: 'A força da parte mais grossa e profunda do som.' },
@@ -233,6 +279,12 @@ const ptBR: Messages = {
     treble: { name: 'Agudos', meaning: 'A força da parte mais fina e brilhante do som.' },
     drive: { name: 'Drive', meaning: 'O quanto o som fica áspero. Com mais drive, as notas também duram mais.' },
     tone: { name: 'Tom', meaning: 'Para a esquerda, mais escuro e macio. Para a direita, mais brilhante e cortante.' },
+    speed: { name: 'Velocidade', meaning: 'A rapidez com que o som se movimenta.' },
+    depth: { name: 'Intensidade', meaning: 'A força do movimento. Todo para a esquerda, ele some.' },
+    time: { name: 'Tempo', meaning: 'Quanto cada repetição demora para chegar.' },
+    repeats: { name: 'Repetições', meaning: 'Quantas vezes o som volta antes de sumir.' },
+    size: { name: 'Tamanho', meaning: 'O tamanho do salão, e quanto tempo o som fica nele.' },
+    mix: { name: 'Mistura', meaning: 'O quanto do efeito se soma ao som da corda.' },
     volume: { name: 'Volume', meaning: 'O quanto o som sai forte do pedal.' },
   },
   pattern: 'Dedilhado',

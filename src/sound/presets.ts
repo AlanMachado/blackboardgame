@@ -5,6 +5,11 @@ export const presets = {
   overdrive: { drive: 0.5, tone: 0.5, volume: 0.5 },
   distortion: { drive: 0.5, middle: 0.5, tone: 0.5, volume: 0.5 },
   fuzz: { drive: 0.5, tone: 0.5, volume: 0.5 },
+  chorus: { speed: 0.4, depth: 0.5, volume: 0.5 },
+  phaser: { speed: 0.35, depth: 0.7, volume: 0.5 },
+  tremolo: { speed: 0.6, depth: 0.7, volume: 0.5 },
+  delay: { time: 0.65, repeats: 0.5, mix: 0.5, volume: 0.5 },
+  reverb: { size: 0.5, tone: 0.5, mix: 0.5, volume: 0.5 },
 } as const satisfies Record<string, Readonly<Record<string, number>> & { volume: number }>;
 
 export type PresetId = keyof typeof presets;
