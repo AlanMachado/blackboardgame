@@ -33,7 +33,6 @@ export function App() {
       </header>
       <main>
         <VirtualGuitar description={text.guitarDescription} />
-        <p>{text.guitarSummary}</p>
         <p className="turn-sideways">{text.turnSideways}</p>
       </main>
     </>

@@ -6,7 +6,6 @@ const en = {
   theme: 'Appearance',
   light: 'Light',
   dark: 'Dark',
-  guitarSummary: 'An electric guitar with six strings and 22 frets.',
   guitarDescription:
     'Front view of the whole guitar, with the headstock on the left and the body on the right. The thickest string is at the bottom.',
   turnSideways: 'Turn your phone sideways to see the guitar larger.',
@@ -19,7 +18,6 @@ const ptBR: Messages = {
   theme: 'Aparência',
   light: 'Claro',
   dark: 'Escuro',
-  guitarSummary: 'Uma guitarra elétrica com seis cordas e 22 trastes.',
   guitarDescription:
     'Vista frontal da guitarra inteira, com a mão da guitarra à esquerda e o corpo à direita. A corda mais grossa fica embaixo.',
   turnSideways: 'Vire o celular de lado para ver a guitarra maior.',

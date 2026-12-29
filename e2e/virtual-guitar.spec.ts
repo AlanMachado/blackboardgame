@@ -18,7 +18,6 @@ for (const [name, viewport] of Object.entries(screens)) {
     await page.goto('/');
 
     await expect(guitar(page)).toBeInViewport({ ratio: 1 });
-    await expect(page.getByText('An electric guitar with six strings')).toBeInViewport({ ratio: 1 });
     await expect(page.locator('[data-string]')).toHaveCount(6);
     await expect(page.locator('[data-fret]')).toHaveCount(22);
 
@@ -55,9 +54,7 @@ test('switches every text between English and Brazilian Portuguese', async ({ pa
   await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
   await expect(page.getByRole('group', { name: 'Idioma' })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Aparência' })).toContainText('ClaroEscuro');
-  await expect(page.getByText('Uma guitarra elétrica com seis cordas e 22 trastes.')).toBeVisible();
   await expect(guitar(page)).toHaveAccessibleName(/^Vista frontal da guitarra inteira/);
-  await expect(page.getByText('An electric guitar')).toHaveCount(0);
 });
 
 test('switches between light and dark mode', async ({ page }) => {
