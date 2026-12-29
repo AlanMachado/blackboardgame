@@ -49,6 +49,48 @@ test('starts Clean, and hears a change of Preset while a Note rings', async ({ p
   await expect(page.getByRole('region', { name: 'Pedal' }).getByRole('slider')).toHaveCount(3);
 });
 
+test('every Preset is about as loud as Clean', async ({ page }) => {
+  await listen(page);
+  await page.goto('/');
+  await ready(page);
+  await pedalButton(page).click();
+  const presets = page.getByRole('group', { name: 'Pedal sound' }).getByRole('radio');
+  await expect(presets).toHaveCount(5);
+  const loudness: number[] = [];
+  for (const preset of await presets.all()) {
+    await preset.check();
+    await click(page, { string: 5, fret: 0 });
+    await page.waitForTimeout(400);
+    loudness.push(await heard(page));
+  }
+  for (const preset of loudness) {
+    expect(preset / loudness[0]!).toBeGreaterThan(0.6);
+    expect(preset / loudness[0]!).toBeLessThan(1.8);
+  }
+});
+
+test('hurrying through the Presets does not lose the sound', async ({ page }) => {
+  await listen(page);
+  await page.goto('/');
+  await ready(page);
+  await pedalButton(page).click();
+  await page.getByRole('radio', { name: 'Crunch' }).check();
+  await page.getByRole('radio', { name: 'Clean' }).check();
+  // Long enough for Crunch to go back to rest.
+  await page.waitForTimeout(400);
+  await click(page, { string: 6, fret: 0 });
+  // Back to Clean before the fade to Crunch has even begun.
+  await page.evaluate(async () => {
+    const [clean, crunch] = document.querySelectorAll<HTMLInputElement>('.pedal input[type=radio]');
+    crunch!.click();
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    clean!.click();
+  });
+  await page.waitForTimeout(400);
+  await expect(pedalButton(page)).toHaveText('Pedal: Clean');
+  expect(await heard(page)).toBeGreaterThan(0.01);
+});
+
 test('turning a control is heard at once', async ({ page }) => {
   await listen(page);
   await page.goto('/');
@@ -102,7 +144,7 @@ for (const [screen, viewport] of Object.entries({
     await chooseSetting(page, 'Português');
     await pedalButton(page).click();
     const pedal = page.getByRole('region', { name: 'Pedal' });
-    for (const preset of ['Limpo', 'Overdrive']) {
+    for (const preset of ['Limpo', 'Crunch', 'Overdrive', 'Distorção', 'Fuzz']) {
       await page.getByRole('radio', { name: preset }).check();
       await expect(pedal).toBeInViewport({ ratio: 1 });
       const tops = await pedal

@@ -44,9 +44,21 @@ const en = {
       name: 'Clean',
       meaning: 'The natural sound of the strings, with no effect.',
     },
+    crunch: {
+      name: 'Crunch',
+      meaning: 'Almost clean, but it starts to break up when you play several strings. Common in classic rock.',
+    },
     overdrive: {
       name: 'Overdrive',
       meaning: 'A warm, slightly rough sound, like a small amplifier turned up. Common in blues and rock.',
+    },
+    distortion: {
+      name: 'Distortion',
+      meaning: 'A sharp, heavy sound that sustains for long. Common in hard rock and metal.',
+    },
+    fuzz: {
+      name: 'Fuzz',
+      meaning: 'A thick, buzzing sound, like a torn speaker. Common in the rock of the 1960s.',
     },
   } satisfies Record<PresetId, { name: string; meaning: string }>,
   controls: {
@@ -197,10 +209,22 @@ const ptBR: Messages = {
       name: 'Limpo',
       meaning: 'O som natural das cordas, sem efeito.',
     },
+    crunch: {
+      name: 'Crunch',
+      meaning: 'Quase limpo, mas começa a rasgar quando você toca várias cordas. Comum no rock clássico.',
+    },
     overdrive: {
       name: 'Overdrive',
       meaning:
         'Um som quente e um pouco áspero, como o de um amplificador pequeno no volume alto. Comum no blues e no rock.',
+    },
+    distortion: {
+      name: 'Distorção',
+      meaning: 'Um som pesado e cortante, que dura bastante. Comum no hard rock e no metal.',
+    },
+    fuzz: {
+      name: 'Fuzz',
+      meaning: 'Um som grosso e zumbido, como o de um alto-falante rasgado. Comum no rock dos anos 1960.',
     },
   },
   controls: {
