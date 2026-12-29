@@ -1,0 +1,71 @@
+# Guitar Simulator
+
+A browser-based simulator that shows a beginner how an electric guitar works: its notes, scales, chords, picking and effects.
+
+## Language
+
+### People
+
+**Player**:
+The single person using the simulator, assumed to have never played a guitar.
+_Avoid_: User, student, musician
+
+### Instrument
+
+**Virtual Guitar**:
+The on-screen six-string electric guitar that the Player explores and plays.
+_Avoid_: Guitar model, instrument
+
+**Real Guitar**:
+A physical electric guitar the Player connects to the computer through an audio interface.
+_Avoid_: Input, external guitar
+
+**Fretboard**:
+The part of the Virtual Guitar where strings cross frets, with 22 frets.
+_Avoid_: Neck, board
+
+**Position**:
+One string at one fret, counting the open string as fret 0. Different Positions can sound the same Note.
+_Avoid_: Cell, spot, box
+
+**Standard Tuning**:
+The open strings from lowest to highest: E A D G B E.
+_Avoid_: Default tuning
+
+### Theory
+
+**Note**:
+A pitch in a specific octave, such as E4.
+_Avoid_: Tone, key
+
+**Note Naming**:
+The way Notes are labelled for the Player: letters (C, D, E) or solfège (Do, Re, Mi). Chosen independently of the display language.
+_Avoid_: Notation
+
+**Scale**:
+A named interval pattern applied to a root, shown as every matching Position on the Fretboard.
+_Avoid_: Mode, key
+
+**Open Chord**:
+A major or minor chord shape that includes at least one open string.
+_Avoid_: Basic chord
+
+### Playing
+
+**Picking**:
+Sounding strings, one at a time or several together, by any means.
+_Avoid_: Plucking, dedilhado
+
+**Fingerpicking Pattern**:
+A repeatable order of strings played by named picking-hand fingers, demonstrated by the simulator.
+_Avoid_: Arpeggio, picking
+
+### Effects
+
+**Pedal**:
+The simulated effects unit that shapes the guitar's sound, with one Preset active at a time.
+_Avoid_: Pedalboard, amp
+
+**Preset**:
+A ready-made Pedal sound whose controls the Player can adjust.
+_Avoid_: Effect, patch
