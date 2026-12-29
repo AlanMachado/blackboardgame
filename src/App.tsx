@@ -7,8 +7,12 @@ import { ViewControls } from './guitar/ViewControls';
 import { VirtualGuitar } from './guitar/VirtualGuitar';
 import { localeNames, locales, messages } from './i18n/messages';
 import { letters, noteNamings } from './music/noteNames';
+import type { Scale } from './music/scales';
+import { Panel } from './Panel';
+import { ScalePicker } from './ScalePicker';
 import { themes } from './settings/settings';
 import { Switch } from './Switch';
+import { useMediaQuery } from './useMediaQuery';
 import { useSettings } from './settings/useSettings';
 import { usePlaying } from './sound/usePlaying';
 
@@ -29,6 +33,10 @@ function useStageSize() {
 export function App() {
   const { settings, choose } = useSettings();
   const [view, changeView] = useState(wholeGuitar);
+  const [scale, setScale] = useState<Scale>();
+  // The header keeps to one row by moving what is changed least behind a button.
+  const compact = useMediaQuery('(max-width: 84rem), (max-height: 30rem)');
+  const small = useMediaQuery('(max-width: 70rem), (max-height: 30rem)');
   const { stage, size } = useStageSize();
   const { soundStatus, sounded, play, takeBack, retry } = usePlaying();
   const text = messages[settings.locale];
@@ -41,19 +49,49 @@ export function App() {
       }
     : undefined;
 
+  const everyNote = settings.showNoteNames && (
+    <Switch
+      label={text.everyNote}
+      on={settings.nameEveryPosition}
+      onChange={(nameEveryPosition) => choose({ nameEveryPosition })}
+    />
+  );
+
+  const preferences = (
+    <>
+      {small && everyNote}
+      <ChoiceGroup
+        label={text.language}
+        options={locales.map((locale) => ({
+          value: locale,
+          label: localeNames[locale],
+          lang: locale,
+        }))}
+        value={settings.locale}
+        onChange={(locale) => choose({ locale })}
+      />
+      <ChoiceGroup
+        label={text.theme}
+        options={themes.map((theme) => ({ value: theme, label: text[theme] }))}
+        value={settings.theme}
+        onChange={(theme) => choose({ theme })}
+      />
+    </>
+  );
+
   return (
     <>
       <header>
         <h1>Fretboard</h1>
+        <ScalePicker
+          text={text}
+          names={namesFor[settings.noteNaming]}
+          scale={scale}
+          onChange={setScale}
+        />
         <div className="settings">
           <div className="with-explanation">
-            {settings.showNoteNames && (
-              <Switch
-                label={text.everyNote}
-                on={settings.nameEveryPosition}
-                onChange={(nameEveryPosition) => choose({ nameEveryPosition })}
-              />
-            )}
+            {!small && everyNote}
             <ChoiceGroup
               label={text.noteNames}
               options={[
@@ -74,22 +112,7 @@ export function App() {
             />
             <Explanation text={text} terms={['note', 'sharp', 'noteNaming']} opens="below" />
           </div>
-          <ChoiceGroup
-            label={text.language}
-            options={locales.map((locale) => ({
-              value: locale,
-              label: localeNames[locale],
-              lang: locale,
-            }))}
-            value={settings.locale}
-            onChange={(locale) => choose({ locale })}
-          />
-          <ChoiceGroup
-            label={text.theme}
-            options={themes.map((theme) => ({ value: theme, label: text[theme] }))}
-            value={settings.theme}
-            onChange={(theme) => choose({ theme })}
-          />
+          {compact ? <Panel label={text.settings}>{preferences}</Panel> : preferences}
         </div>
       </header>
       <main>
@@ -98,6 +121,7 @@ export function App() {
             description={text.guitarDescription}
             sounded={sounded}
             shownNames={shownNames}
+            scale={scale}
             onPlay={soundStatus === 'ready' ? play : undefined}
             onTakeBack={takeBack}
             view={view}

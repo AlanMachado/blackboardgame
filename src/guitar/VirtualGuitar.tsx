@@ -1,4 +1,5 @@
 import { memo, useRef } from 'react';
+import type { Scale } from '../music/scales';
 import {
   besideStringsOutline,
   betweenFrets,
@@ -14,7 +15,7 @@ import {
   type Position,
   type StringNumber,
 } from './geometry';
-import { EveryName, OpenStringNames, SoundedName, type NameStyle } from './NoteNames';
+import { EveryName, OpenStringNames, ScaleMarks, SoundedName, type NameStyle } from './NoteNames';
 import { bodyOutline, headstockOutline, tuningPosts } from './outlines';
 import { pickups } from './regions';
 import { useGestures } from './useGestures';
@@ -270,6 +271,7 @@ type Props = {
   description: string;
   sounded: readonly SoundedPosition[];
   shownNames: ShownNames | undefined;
+  scale: Scale | undefined;
   /** Left out while the guitar cannot be played yet. */
   onPlay?: (position: Position) => void;
   /** The last press turned out to be the start of a pinch. */
@@ -283,6 +285,7 @@ export function VirtualGuitar({
   description,
   sounded,
   shownNames,
+  scale,
   onPlay,
   onTakeBack,
   view,
@@ -301,6 +304,7 @@ export function VirtualGuitar({
       aria-label={description}
       data-zoomed={view.zoom > 1}
       data-every-name={everyName}
+      data-scale={scale !== undefined}
       {...gestures}
     >
       <Drawing />
@@ -310,10 +314,17 @@ export function VirtualGuitar({
       ))}
       {shownNames &&
         (everyName ? (
-          <EveryName names={shownNames.names} size={shownNames.style.size} />
+          <EveryName names={shownNames.names} size={shownNames.style.size} scale={scale} />
         ) : (
           <OpenStringNames names={shownNames.names} size={shownNames.style.besideSize} />
         ))}
+      {scale && (
+        <ScaleMarks
+          scale={scale}
+          names={everyName ? shownNames.names : undefined}
+          size={everyName ? shownNames.style.size : 0}
+        />
+      )}
       {sounded.map((position) => (
         <SoundedMark key={position.id} position={position} shownNames={shownNames} />
       ))}

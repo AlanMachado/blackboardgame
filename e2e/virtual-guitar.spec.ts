@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
-test.use({ locale: 'en-US', colorScheme: 'light' });
+// Wide enough to show language and mode without opening the settings.
+test.use({ locale: 'en-US', colorScheme: 'light', viewport: { width: 1440, height: 900 } });
 
 const guitar = (page: Page) => page.getByRole('img');
 

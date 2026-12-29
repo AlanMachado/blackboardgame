@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { positionCentre, type Point, type Position } from '../src/guitar/geometry';
 
 /** Where a point of the guitar, in millimetres, is on screen right now. */
@@ -58,3 +58,18 @@ export async function dragFingers(page: Page, fingers: { from: Point; to: Point 
   for (let step = 1; step <= steps; step++) await touch('touchMove', at(step / steps));
   await touch('touchEnd', []);
 }
+
+/** Changes a setting that smaller screens keep behind a button. */
+async function changeSetting(page: Page, setting: Locator) {
+  const panel = page.getByRole('button', { name: /^(Settings|Ajustes)$/ });
+  const hidden = !(await setting.isVisible());
+  if (hidden) await panel.click();
+  await setting.check();
+  if (hidden) await page.keyboard.press('Escape');
+}
+
+export const chooseSetting = (page: Page, name: string) =>
+  changeSetting(page, page.getByRole('radio', { name }));
+
+export const nameEveryNote = (page: Page) =>
+  changeSetting(page, page.getByRole('switch', { name: /^(All notes|Todas as notas)$/ }));

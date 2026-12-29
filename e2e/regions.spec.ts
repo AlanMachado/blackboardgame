@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { fretX, positionCentre, stringNumbers, type Point } from '../src/guitar/geometry';
-import { click, pointAt, ready, sounded } from './guitar';
+import { chooseSetting, click, pointAt, ready, sounded } from './guitar';
 
 test.use({ locale: 'en-US' });
 
@@ -79,7 +79,7 @@ test('zooming or moving away clears the chosen Region', async ({ page }) => {
 
 test('the shortcuts are translated', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('radio', { name: 'Português' }).check();
+  await chooseSetting(page, 'Português');
   await expect(page.getByRole('group', { name: 'Parte da guitarra para mostrar' })).toHaveText(
     /Guitarra inteira.*Casas 1–5.*Casas 5–9.*Casas 9–12.*Casas 12–22.*Captadores/,
   );

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { click, ready, sounded } from './guitar';
+import { chooseSetting, click, nameEveryNote, ready, sounded } from './guitar';
 
 test.use({ locale: 'en-US', viewport: { width: 1440, height: 900 } });
 
@@ -75,7 +75,7 @@ for (const [screen, viewport] of Object.entries({
     await page.setViewportSize(viewport);
     await page.goto('/');
     await choose(page, 'Do Re Mi');
-    await nameEvery(page).check();
+    await nameEveryNote(page);
     for (const region of ['Whole guitar', 'Frets 1–5', 'Frets 5–9', 'Frets 9–12', 'Frets 12–22']) {
       await choose(page, region);
       const drawn = await page.locator('[data-name-string]').evaluateAll((marks) =>
@@ -109,7 +109,7 @@ for (const [screen, viewport] of Object.entries({
       expect(collisions, region).toEqual([]);
     }
     for (const language of ['English', 'Português']) {
-      await choose(page, language);
+      await chooseSetting(page, language);
       const header = (await page.locator('header').boundingBox())!;
       expect(header.height, `the controls fit in one row in ${language}`).toBeLessThan(50);
     }
