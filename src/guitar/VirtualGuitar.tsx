@@ -1,11 +1,17 @@
+import type { PointerEvent } from 'react';
 import {
+  betweenFrets,
   fretboardEnd,
   fretboardHalfWidth,
   fretNumbers,
   fretX,
+  playableOutline,
+  positionAt,
+  positionCentre,
   scaleLength,
   stringNumbers,
   stringY,
+  type Position,
   type StringNumber,
 } from './geometry';
 
@@ -46,8 +52,6 @@ const stringThickness: Record<StringNumber, number> = {
 const isWound = (string: StringNumber) => string >= 4;
 
 const singleInlays = [3, 5, 7, 9, 15, 17, 19, 21];
-
-const betweenFrets = (fret: number) => (fretX(fret - 1) + fretX(fret)) / 2;
 
 const saddleX = scaleLength;
 
@@ -198,8 +202,38 @@ function GuitarString({ string }: { string: StringNumber }) {
   );
 }
 
+/** A string that is ringing, and the Position it was played at. */
+export type SoundedPosition = Position & { id: number };
+
+function SoundedMark({ position }: { position: SoundedPosition }) {
+  const { string, fret } = position;
+  const { x, y } = positionCentre(position);
+  const ringing = `M${fretX(fret)} ${stringY(string, fretX(fret))} L${saddleX} ${stringY(string, saddleX)}`;
+  return (
+    <g className="sounded" data-sounded-string={string} data-sounded-fret={fret}>
+      <path className="sounded-string" d={ringing} strokeWidth={stringThickness[string] + 0.8} />
+      <circle className="sounded-position" cx={x} cy={y} r={4.4} />
+    </g>
+  );
+}
+
+type Props = {
+  description: string;
+  sounded: readonly SoundedPosition[];
+  /** Left out while the guitar cannot be played yet. */
+  onPlay?: (position: Position) => void;
+};
+
 /** The whole guitar from the front, headstock on the left (ADR 0002). */
-export function VirtualGuitar({ description }: { description: string }) {
+export function VirtualGuitar({ description, sounded, onPlay }: Props) {
+  const play = (event: PointerEvent<SVGPathElement>) => {
+    if (!onPlay || event.button !== 0) return;
+    const toGuitar = event.currentTarget.getScreenCTM()?.inverse();
+    if (!toGuitar) return;
+    const { x, y } = new DOMPoint(event.clientX, event.clientY).matrixTransform(toGuitar);
+    onPlay(positionAt(x, y));
+  };
+
   return (
     <svg className="virtual-guitar" viewBox={viewBox} role="img" aria-label={description}>
       <defs>
@@ -230,6 +264,15 @@ export function VirtualGuitar({ description }: { description: string }) {
       {stringNumbers.map((string) => (
         <GuitarString key={string} string={string} />
       ))}
+      {sounded.map((position) => (
+        <SoundedMark key={position.id} position={position} />
+      ))}
+      <path
+        className="playable"
+        data-ready={onPlay !== undefined}
+        d={playableOutline}
+        onPointerDown={play}
+      />
     </svg>
   );
 }

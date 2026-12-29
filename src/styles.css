@@ -108,6 +108,7 @@ h1 {
 }
 
 main {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -121,6 +122,10 @@ main p {
   text-wrap: balance;
 }
 
+.sound-status[data-status='failed'] {
+  margin-top: 0.75rem;
+}
+
 .turn-sideways {
   display: none;
 }
@@ -130,6 +135,38 @@ main p {
   width: 100%;
   min-height: 0;
   aspect-ratio: 1036 / 372;
+}
+
+/* Loading is brief, so it is laid over the stage and the guitar does not move when it ends. */
+.sound-status[data-status='loading'] {
+  position: absolute;
+  inset: auto 0 0;
+}
+
+.sound-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 1rem;
+}
+
+.sound-status button {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: var(--ink);
+  color: var(--on-ink);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.sound-status button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
 }
 
 .visually-hidden {
@@ -279,4 +316,42 @@ main p {
 .string-winding {
   stroke: #8b7a5c;
   stroke-dasharray: 0.6 0.9;
+}
+
+.playable {
+  fill: transparent;
+  cursor: progress;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.playable[data-ready='true'] {
+  cursor: pointer;
+}
+
+.sounded-position {
+  fill: #ffb21a;
+  stroke: #14100f;
+  stroke-width: 1.2;
+}
+
+.sounded-string {
+  fill: none;
+  stroke: #ffb21a;
+  animation: ring 70ms linear 12 alternate;
+}
+
+@keyframes ring {
+  from {
+    transform: translateY(-0.9px);
+  }
+  to {
+    transform: translateY(0.9px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sounded-string {
+    animation: none;
+  }
 }
