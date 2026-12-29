@@ -55,19 +55,48 @@ test('every Preset is about as loud as Clean', async ({ page }) => {
   await ready(page);
   await pedalButton(page).click();
   const presets = page.getByRole('group', { name: 'Pedal sound' }).getByRole('radio');
-  await expect(presets).toHaveCount(5);
+  await expect(presets).toHaveCount(10);
   const loudness: number[] = [];
   for (const preset of await presets.all()) {
     await preset.check();
     await click(page, { string: 5, fret: 0 });
-    await page.waitForTimeout(400);
-    loudness.push(await heard(page));
+    await page.waitForTimeout(250);
+    // Tremolo, Phaser and Delay change all the time, so this needs an average.
+    const moments: number[] = [];
+    for (let moment = 0; moment < 12; moment++) {
+      moments.push(await heard(page));
+      await page.waitForTimeout(70);
+    }
+    loudness.push(Math.sqrt(moments.reduce((sum, one) => sum + one * one, 0) / moments.length));
   }
   for (const preset of loudness) {
     expect(preset / loudness[0]!).toBeGreaterThan(0.6);
     expect(preset / loudness[0]!).toBeLessThan(1.8);
   }
 });
+
+for (const [preset, control] of [
+  ['Delay', 'Repeats'],
+  ['Reverb', 'Size'],
+] as const) {
+  test(`leaving ${preset} leaves no sound behind`, async ({ page }) => {
+    await listen(page);
+    await page.goto('/');
+    await ready(page);
+    await pedalButton(page).click();
+    // With Clean turned down, anything still heard comes from the Preset that was left.
+    await knob(page, 'Volume').press('Home');
+    await page.getByRole('radio', { name: preset }).check();
+    await knob(page, control).press('End');
+    await click(page, { string: 6, fret: 0 });
+    await expect.poll(() => heard(page)).toBeGreaterThan(0.01);
+    await page.waitForTimeout(600);
+    await page.getByRole('radio', { name: 'Clean' }).check();
+    await expect.poll(() => heard(page), { timeout: 2000 }).toBeLessThan(0.001);
+    await page.waitForTimeout(800);
+    expect(await heard(page)).toBeLessThan(0.001);
+  });
+}
 
 test('hurrying through the Presets does not lose the sound', async ({ page }) => {
   await listen(page);
@@ -144,7 +173,16 @@ for (const [screen, viewport] of Object.entries({
     await chooseSetting(page, 'Português');
     await pedalButton(page).click();
     const pedal = page.getByRole('region', { name: 'Pedal' });
-    for (const preset of ['Limpo', 'Crunch', 'Overdrive', 'Distorção', 'Fuzz']) {
+    const names = [
+      ...['Limpo', 'Crunch', 'Overdrive', 'Distorção', 'Fuzz'],
+      ...['Chorus', 'Phaser', 'Tremolo', 'Delay', 'Reverb'],
+    ];
+    const row = await pedal
+      .locator('.choice-group label')
+      .evaluateAll((all) => all.map((one) => one.getBoundingClientRect().top));
+    expect(row).toHaveLength(names.length);
+    expect(Math.max(...row) - Math.min(...row)).toBeLessThan(2);
+    for (const preset of names) {
       await page.getByRole('radio', { name: preset }).check();
       await expect(pedal).toBeInViewport({ ratio: 1 });
       const tops = await pedal

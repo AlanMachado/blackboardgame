@@ -1,7 +1,7 @@
 import type { ControlValues, PresetId } from './presets';
 
 /** Moves a setting to a new value fast enough to feel live and slowly enough not to click. */
-type Turn = (param: AudioParam, value: number) => void;
+type Turn = (param: AudioParam, value: number, slowness?: number) => void;
 
 type Effect = {
   input: AudioNode;
@@ -64,6 +64,36 @@ function clipper(context: BaseAudioContext, shape: (level: number) => number) {
   const output = new BiquadFilterNode(context, { type: 'highpass', frequency: 25 });
   connectInOrder(input, clip, output);
   return { input, output };
+}
+
+/** Swings slowly up and down, to move another control by itself. */
+function slowWave(context: BaseAudioContext) {
+  const wave = new OscillatorNode(context, { frequency: 1 });
+  wave.start();
+  return { wave, speed: wave.frequency };
+}
+
+/** What a clap would leave behind in a room where sound takes this long to die away. */
+function echoesOf(context: BaseAudioContext, seconds: number): AudioBuffer {
+  const rate = context.sampleRate;
+  const buffer = new AudioBuffer({
+    length: Math.ceil(seconds * rate),
+    numberOfChannels: 2,
+    sampleRate: rate,
+  });
+  const firstEcho = 0.012 * rate;
+  for (const channel of [0, 1]) {
+    const samples = buffer.getChannelData(channel);
+    let last = 0;
+    for (let i = Math.ceil(firstEcho); i < samples.length; i++) {
+      const time = i / samples.length;
+      // Walls soak up high sounds first, so the echoes get darker as they fade.
+      const brightness = 0.75 - 0.6 * time;
+      last += brightness * (Math.random() * 2 - 1 - last);
+      samples[i] = last * 10 ** (-3 * time);
+    }
+  }
+  return buffer;
 }
 
 const effects: Record<PresetId, (context: BaseAudioContext) => Effect> = {
@@ -173,6 +203,128 @@ const effects: Record<PresetId, (context: BaseAudioContext) => Effect> = {
       },
     };
   },
+
+  chorus: (context) => {
+    const input = new GainNode(context, { gain: 0.8 });
+    const output = new GainNode(context);
+    const { speed, wave } = slowWave(context);
+    input.connect(output);
+    // Two late copies, one going sharp while the other goes flat, sound like more guitars.
+    const depths = [-1, 1].map((side) => {
+      const depth = new GainNode(context, { gain: 0 });
+      const copy = new DelayNode(context, { delayTime: 0.018, maxDelayTime: 0.05 });
+      const place = new StereoPannerNode(context, { pan: side * 0.8 });
+      const level = new GainNode(context, { gain: 0.7 });
+      wave.connect(depth).connect(copy.delayTime);
+      connectInOrder(input, copy, level, place, output);
+      return { side, depth };
+    });
+    return {
+      input,
+      output,
+      set: (values, turn) => {
+        const hertz = between(0.2, 6, values.speed!);
+        turn(speed, hertz);
+        // The same depth bends the pitch equally at any speed.
+        const seconds = Math.min(0.014, (0.016 * values.depth!) / (2 * Math.PI * hertz));
+        for (const { side, depth } of depths) turn(depth.gain, side * seconds);
+      },
+    };
+  },
+
+  phaser: (context) => {
+    const input = new GainNode(context);
+    const output = new GainNode(context, { gain: 0.75 });
+    const { speed, wave } = slowWave(context);
+    const depth = new GainNode(context, { gain: 0 });
+    wave.connect(depth);
+    // Each pair of filters moves one notch, and mixing with the original cuts it out.
+    const filters = Array.from({ length: 6 }, () => {
+      const filter = new BiquadFilterNode(context, { type: 'allpass', frequency: 750, Q: 0.6 });
+      depth.connect(filter.detune);
+      return filter;
+    });
+    connectInOrder(input, output);
+    connectInOrder(input, ...filters, output);
+    return {
+      input,
+      output,
+      set: (values, turn) => {
+        turn(speed, between(0.1, 5, values.speed!));
+        turn(depth.gain, 2400 * values.depth!);
+      },
+    };
+  },
+
+  tremolo: (context) => {
+    const level = new GainNode(context);
+    const { speed, wave } = slowWave(context);
+    const depth = new GainNode(context, { gain: 0 });
+    wave.connect(depth).connect(level.gain);
+    return {
+      input: level,
+      output: level,
+      set: (values, turn) => {
+        turn(speed, between(1, 12, values.speed!));
+        // Swings between full and quiet, so a deeper setting never gets louder than the string.
+        turn(depth.gain, values.depth! / 2);
+        turn(level.gain, 1.15 - values.depth! / 2);
+      },
+    };
+  },
+
+  delay: (context) => {
+    const input = new GainNode(context);
+    const output = new GainNode(context);
+    const echo = new DelayNode(context, { maxDelayTime: 1 });
+    // Every repeat is a little darker than the last, so they stay behind the playing.
+    const darken = new BiquadFilterNode(context, { type: 'lowpass', frequency: 3200, Q: 0.4 });
+    const repeats = new GainNode(context);
+    const mix = new GainNode(context);
+    connectInOrder(input, output);
+    connectInOrder(input, echo, darken, mix, output);
+    connectInOrder(darken, repeats, echo);
+    return {
+      input,
+      output,
+      set: (values, turn) => {
+        // Slow enough to glide like a tape machine instead of squeaking.
+        turn(echo.delayTime, between(0.08, 0.9, values.time!), 0.12);
+        // Always below 1, so the repeats always die away.
+        turn(repeats.gain, values.repeats! * 0.75);
+        turn(mix.gain, values.mix!);
+      },
+    };
+  },
+
+  reverb: (context) => {
+    const input = new GainNode(context);
+    const output = new GainNode(context);
+    const tone = new BiquadFilterNode(context, { type: 'lowpass', Q: 0.4 });
+    const mix = new GainNode(context);
+    connectInOrder(input, output);
+    connectInOrder(tone, mix, output);
+    // Turning Size fades between three rooms, because one room cannot be resized while it sounds.
+    const rooms = [0.5, 1.8, 4.5].map((seconds) => {
+      const level = new GainNode(context, { gain: 0 });
+      const room = new ConvolverNode(context, { buffer: echoesOf(context, seconds) });
+      connectInOrder(input, room, level, tone);
+      return level;
+    });
+    return {
+      input,
+      output,
+      set: (values, turn) => {
+        const place = values.size! * (rooms.length - 1);
+        rooms.forEach((room, index) => {
+          const nearness = Math.max(0, 1 - Math.abs(place - index));
+          turn(room.gain, Math.sin((nearness * Math.PI) / 2));
+        });
+        turn(tone.frequency, between(1200, 9000, values.tone!));
+        turn(mix.gain, values.mix! * 2);
+      },
+    };
+  },
 };
 
 type Loaded = Effect & { volume: GainNode; gate: GainNode; resting: boolean };
@@ -197,7 +349,7 @@ export class Pedal {
     const known = this.#loaded.get(id);
     const preset = known ?? this.#load(id);
     const turn: Turn = known
-      ? (param, value) => param.setTargetAtTime(value, now, smoothing)
+      ? (param, value, slowness = smoothing) => param.setTargetAtTime(value, now, slowness)
       : (param, value) => {
           param.value = value;
         };
