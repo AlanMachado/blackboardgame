@@ -14,7 +14,8 @@ import {
   type Position,
   type StringNumber,
 } from './geometry';
-import { bodyOutline, headstockOutline } from './outlines';
+import { NoteNames, SoundedName, type NameStyle } from './NoteNames';
+import { bodyOutline, headstockOutline, tuningPosts } from './outlines';
 import { pickups } from './regions';
 import { useGestures } from './useGestures';
 import { viewBoxOf, type View } from './view';
@@ -22,15 +23,6 @@ import { viewBoxOf, type View } from './view';
 const pickguardOutline =
   'M480 -36 L640 -44 C660 -46 668 -62 684 -76 C704 -92 742 -84 758 -104 C772 -124 748 -152 716 -152 ' +
   'C660 -150 628 -98 566 -103 C520 -107 484 -130 440 -122 C424 -118 424 -106 436 -98 C460 -84 474 -64 480 -36 Z';
-
-const tuningPosts: Record<StringNumber, { x: number; y: number }> = {
-  1: { x: -42, y: -25 },
-  2: { x: -82, y: -25 },
-  3: { x: -122, y: -25 },
-  4: { x: -122, y: 25 },
-  5: { x: -82, y: 25 },
-  6: { x: -42, y: 25 },
-};
 
 /** Drawn a little thicker than real strings so the thin ones survive on a phone. */
 const stringThickness: Record<StringNumber, number> = {
@@ -205,14 +197,30 @@ function GuitarString({ string }: { string: StringNumber }) {
 /** A string that is ringing, and the Position it was played at. */
 export type SoundedPosition = Position & { id: number };
 
-function SoundedMark({ position }: { position: SoundedPosition }) {
-  const { string, fret } = position;
-  const { x, y } = positionCentre(position);
+/** Which seven names to use, and how to draw them. Left out while names are hidden. */
+export type ShownNames = { names: readonly string[]; style: NameStyle };
+
+function SoundedString({ string, fret }: Position) {
   const ringing = `M${fretX(fret)} ${stringY(string, fretX(fret))} L${saddleX} ${stringY(string, saddleX)}`;
   return (
-    <g className="sounded" data-sounded-string={string} data-sounded-fret={fret}>
-      <path className="sounded-string" d={ringing} strokeWidth={stringThickness[string] + 0.8} />
-      <circle className="sounded-position" cx={x} cy={y} r={4.4} />
+    <path className="sounded-string" d={ringing} strokeWidth={stringThickness[string] + 0.8} />
+  );
+}
+
+function SoundedMark({
+  position,
+  shownNames,
+}: {
+  position: SoundedPosition;
+  shownNames: ShownNames | undefined;
+}) {
+  const { x, y } = positionCentre(position);
+  return (
+    <g data-sounded-string={position.string} data-sounded-fret={position.fret}>
+      {shownNames?.style.kind !== 'every' && (
+        <circle className="sounded-position" cx={x} cy={y} r={4.4} />
+      )}
+      {shownNames && <SoundedName position={position} {...shownNames} />}
     </g>
   );
 }
@@ -256,6 +264,7 @@ const Drawing = memo(function Drawing() {
 type Props = {
   description: string;
   sounded: readonly SoundedPosition[];
+  shownNames: ShownNames | undefined;
   /** Left out while the guitar cannot be played yet. */
   onPlay?: (position: Position) => void;
   /** The last press turned out to be the start of a pinch. */
@@ -268,6 +277,7 @@ type Props = {
 export function VirtualGuitar({
   description,
   sounded,
+  shownNames,
   onPlay,
   onTakeBack,
   view,
@@ -284,11 +294,23 @@ export function VirtualGuitar({
       role="img"
       aria-label={description}
       data-zoomed={view.zoom > 1}
+      data-names={shownNames?.style.kind}
       {...gestures}
     >
       <Drawing />
+      {/* Names go over every ringing string, so none of them is covered. */}
       {sounded.map((position) => (
-        <SoundedMark key={position.id} position={position} />
+        <SoundedString key={position.id} {...position} />
+      ))}
+      {shownNames && (
+        <NoteNames
+          names={shownNames.names}
+          kind={shownNames.style.kind}
+          size={shownNames.style.size}
+        />
+      )}
+      {sounded.map((position) => (
+        <SoundedMark key={position.id} position={position} shownNames={shownNames} />
       ))}
       <path className="beside-strings" d={besideStringsOutline} />
       <path className="playable" data-ready={onPlay !== undefined} d={playableOutline} />

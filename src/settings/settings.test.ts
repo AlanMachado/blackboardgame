@@ -3,13 +3,17 @@ import { defaultLocale, parseChoices } from './settings';
 
 describe('saved choices', () => {
   it('keeps valid choices', () => {
-    expect(parseChoices('{"locale":"pt-BR","theme":"dark"}')).toEqual({
+    expect(parseChoices(
+        '{"locale":"pt-BR","theme":"dark","noteNaming":"solfege","showNoteNames":true}',
+      )).toEqual({
       locale: 'pt-BR',
       theme: 'dark',
+      noteNaming: 'solfege',
+      showNoteNames: true,
     });
   });
 
-  it.each([null, 'not json', 'null', '3', '{"locale":"xx","theme":"blue"}'])(
+  it.each([null, 'not json', 'null', '3', '{"locale":"xx","theme":"blue","noteNaming":1,"showNoteNames":"yes"}'])(
     'ignores unusable data: %s',
     (raw) => expect(parseChoices(raw)).toEqual({}),
   );

@@ -203,7 +203,7 @@ main p {
   gap: 0.5rem;
 }
 
-.view-controls button {
+.zoom-controls button {
   width: 2.75rem;
   height: 2.75rem;
   padding: 0.7rem;
@@ -214,12 +214,12 @@ main p {
   cursor: pointer;
 }
 
-.view-controls button:disabled {
+.zoom-controls button:disabled {
   opacity: 0.35;
   cursor: default;
 }
 
-.view-controls button svg {
+.zoom-controls button svg {
   display: block;
   stroke: currentColor;
   stroke-width: 2.6;
@@ -249,6 +249,79 @@ main p {
   fill: none;
   stroke: var(--ink);
   stroke-width: 18;
+}
+
+.with-explanation {
+  display: flex;
+  align-items: center;
+}
+
+.explain {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.explain span {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.explain:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: -2px;
+  border-radius: 0.5rem;
+}
+
+.explanation {
+  text-align: start;
+  position: fixed;
+  width: min(30rem, 100vw - 2rem);
+  max-height: calc(100dvh - 7rem);
+  margin: 0 auto;
+  padding: 1rem 1.25rem;
+  overflow: auto;
+  border: 0;
+  border-radius: 0.75rem;
+  background: var(--ink);
+  color: var(--on-ink);
+  font-size: 1rem;
+}
+
+.explanation[data-opens='below'] {
+  inset: 4.5rem 0 auto;
+}
+
+.explanation[data-opens='above'] {
+  inset: auto 0 4.5rem;
+}
+
+.explanation dl {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.explanation dt {
+  font-weight: 700;
+}
+
+.explanation dd {
+  margin: 0;
 }
 
 .visually-hidden {
@@ -281,9 +354,23 @@ main p {
     gap: 0;
   }
 
-  .view-controls .choice-group span {
-    padding: 0 0.5rem;
+  .settings {
+    gap: 0.25rem 0.5rem;
+  }
+
+  .choice-group span {
+    padding: 0 0.45rem;
     font-size: 0.875rem;
+  }
+
+  .explain {
+    width: 2rem;
+  }
+
+  .explanation {
+    width: min(44rem, 100vw - 2rem);
+    padding: 0.75rem 1rem;
+    font-size: 0.9375rem;
   }
 }
 
@@ -359,6 +446,11 @@ main p {
   fill: var(--ivory);
 }
 
+/* The dots would show around the names as smudges. */
+[data-names='every'] .inlay {
+  opacity: 0.2;
+}
+
 .tuner {
   stroke: #a8946b;
   stroke-width: 1;
@@ -429,6 +521,36 @@ main p {
 
 .playable[data-ready='true'] {
   cursor: pointer;
+}
+
+.note-names,
+.string-names,
+.sounded-name {
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+/* The dark edge keeps a name clear of the string behind it. */
+.note-names {
+  fill: var(--ivory);
+  stroke: var(--rosewood);
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.string-names {
+  fill: var(--ink);
+}
+
+.sounded-name rect {
+  fill: #ffb21a;
+  stroke: #14100f;
+  stroke-width: 0.8;
+}
+
+.sounded-name text {
+  fill: #14100f;
 }
 
 .sounded-position {

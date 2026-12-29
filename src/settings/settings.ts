@@ -1,9 +1,15 @@
 import { locales, type Locale } from '../i18n/messages';
+import { noteNamings, type NoteNaming } from '../music/noteNames';
 
 export const themes = ['light', 'dark'] as const;
 export type Theme = (typeof themes)[number];
 
-export type Settings = { locale: Locale; theme: Theme };
+export type Settings = {
+  locale: Locale;
+  theme: Theme;
+  noteNaming: NoteNaming;
+  showNoteNames: boolean;
+};
 
 const storageKey = 'fretboard.settings';
 
@@ -19,12 +25,15 @@ export function parseChoices(raw: string | null): Partial<Settings> {
     return {};
   }
   if (typeof saved !== 'object' || saved === null) return {};
-  const { locale, theme } = saved as Record<string, unknown>;
+  const { locale, theme, noteNaming, showNoteNames } = saved as Record<string, unknown>;
   const choices: Partial<Settings> = {};
   const validLocale = oneOf(locales, locale);
   const validTheme = oneOf(themes, theme);
   if (validLocale) choices.locale = validLocale;
   if (validTheme) choices.theme = validTheme;
+  const validNaming = oneOf(noteNamings, noteNaming);
+  if (validNaming) choices.noteNaming = validNaming;
+  if (typeof showNoteNames === 'boolean') choices.showNoteNames = showNoteNames;
   return choices;
 }
 

@@ -16,6 +16,8 @@ export function useSettings() {
   const settings: Settings = {
     locale: choices.locale ?? defaultLocale(navigator.languages),
     theme: choices.theme ?? (systemIsDark ? 'dark' : 'light'),
+    noteNaming: choices.noteNaming ?? 'letters',
+    showNoteNames: choices.showNoteNames ?? false,
   };
 
   useLayoutEffect(() => {

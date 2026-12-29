@@ -26,6 +26,40 @@ const en = {
     frets12to22: 'Frets 12–22',
     pickups: 'Pickups',
   } satisfies Record<RegionId, string>,
+  noteNames: 'Note names',
+  noNames: 'No names',
+  solfege: ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Ti'],
+  whatIs: (terms: string[]) => `What these mean: ${terms.join(', ')}`,
+  terms: {
+    note: {
+      name: 'Note',
+      meaning:
+        'A sound with a clear pitch. There are seven names, and they repeat, higher each time, as you move along the neck.',
+    },
+    sharp: {
+      name: 'Sharp (#)',
+      meaning: 'One fret higher than the Note with the same name.',
+    },
+    noteNaming: {
+      name: 'C D E or Do Re Mi',
+      meaning:
+        'Two ways to write the same Notes: C is Do, D is Re, E is Mi, F is Fa, G is Sol, A is La and B is Ti.',
+    },
+    fret: {
+      name: 'Fret',
+      meaning:
+        'A metal bar across the neck, and the space just before it, where you press the string. Each fret closer to the body sounds a little higher.',
+    },
+    openString: {
+      name: 'Open string',
+      meaning: 'A string played without pressing any fret.',
+    },
+    pickup: {
+      name: 'Pickup',
+      meaning:
+        'The part under the strings that turns their vibration into an electric signal, so an amplifier can make it loud.',
+    },
+  },
 };
 
 export type Messages = typeof en;
@@ -52,6 +86,40 @@ const ptBR: Messages = {
     frets9to12: 'Casas 9–12',
     frets12to22: 'Casas 12–22',
     pickups: 'Captadores',
+  },
+  noteNames: 'Nomes das notas',
+  noNames: 'Sem nomes',
+  solfege: ['Dó', 'Ré', 'Mi', 'Fá', 'Sol', 'Lá', 'Si'],
+  whatIs: (terms: string[]) => `O que significa: ${terms.join(', ')}`,
+  terms: {
+    note: {
+      name: 'Nota',
+      meaning:
+        'Um som com altura definida. São sete nomes, que se repetem, cada vez mais agudos, ao longo do braço.',
+    },
+    sharp: {
+      name: 'Sustenido (#)',
+      meaning: 'Uma casa mais agudo que a nota de mesmo nome.',
+    },
+    noteNaming: {
+      name: 'C D E ou Dó Ré Mi',
+      meaning:
+        'Dois jeitos de escrever as mesmas notas: C é Dó, D é Ré, E é Mi, F é Fá, G é Sol, A é Lá e B é Si.',
+    },
+    fret: {
+      name: 'Casa',
+      meaning:
+        'O espaço entre dois trastes, as barrinhas de metal do braço, onde você aperta a corda. Cada casa mais perto do corpo soa um pouco mais aguda.',
+    },
+    openString: {
+      name: 'Corda solta',
+      meaning: 'Uma corda tocada sem apertar nenhuma casa.',
+    },
+    pickup: {
+      name: 'Captador',
+      meaning:
+        'A peça embaixo das cordas que transforma a vibração delas em sinal elétrico, para o amplificador deixar o som alto.',
+    },
   },
 };
 
