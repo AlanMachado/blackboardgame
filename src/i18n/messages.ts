@@ -1,3 +1,5 @@
+import type { RegionId } from '../guitar/regions';
+
 export const locales = ['pt-BR', 'en'] as const;
 export type Locale = (typeof locales)[number];
 
@@ -15,6 +17,15 @@ const en = {
   zoomIn: 'Zoom in',
   zoomOut: 'Zoom out',
   visiblePart: 'Visible part of the guitar',
+  region: 'Part of the guitar to show',
+  regions: {
+    whole: 'Whole guitar',
+    frets1to5: 'Frets 1–5',
+    frets5to9: 'Frets 5–9',
+    frets9to12: 'Frets 9–12',
+    frets12to22: 'Frets 12–22',
+    pickups: 'Pickups',
+  } satisfies Record<RegionId, string>,
 };
 
 export type Messages = typeof en;
@@ -33,6 +44,15 @@ const ptBR: Messages = {
   zoomIn: 'Aproximar',
   zoomOut: 'Afastar',
   visiblePart: 'Parte visível da guitarra',
+  region: 'Parte da guitarra para mostrar',
+  regions: {
+    whole: 'Guitarra inteira',
+    frets1to5: 'Casas 1–5',
+    frets5to9: 'Casas 5–9',
+    frets9to12: 'Casas 9–12',
+    frets12to22: 'Casas 12–22',
+    pickups: 'Captadores',
+  },
 };
 
 export const messages: Record<Locale, Messages> = { 'pt-BR': ptBR, en };

@@ -108,7 +108,6 @@ h1 {
 }
 
 main {
-  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -150,11 +149,6 @@ main p {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Loading is brief, so it is laid over the stage and the guitar does not move when it ends. */
-.sound-status[data-status='loading'] {
-  position: absolute;
-  inset: auto 0 3.25rem;
-}
 
 .sound-status {
   display: flex;
@@ -162,6 +156,14 @@ main p {
   align-items: center;
   justify-content: center;
   gap: 0.5rem 1rem;
+}
+
+/* Loading is brief, so it takes no space and the guitar does not move when it ends. */
+.sound-status[data-status='loading'] {
+  position: relative;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  height: 0;
 }
 
 .sound-status button {
@@ -183,6 +185,19 @@ main p {
 }
 
 .view-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem 1.5rem;
+}
+
+.view-controls .choice-group {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.zoom-controls {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -256,6 +271,19 @@ main p {
 
   main p {
     font-size: 1rem;
+  }
+
+  .view-controls {
+    column-gap: 0.25rem;
+  }
+
+  .zoom-controls {
+    gap: 0;
+  }
+
+  .view-controls .choice-group span {
+    padding: 0 0.5rem;
+    font-size: 0.875rem;
   }
 }
 

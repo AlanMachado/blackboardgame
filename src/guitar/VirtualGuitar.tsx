@@ -15,6 +15,7 @@ import {
   type StringNumber,
 } from './geometry';
 import { bodyOutline, headstockOutline } from './outlines';
+import { pickups } from './regions';
 import { useGestures } from './useGestures';
 import { viewBoxOf, type View } from './view';
 
@@ -116,7 +117,14 @@ function Controls() {
 function Pickup({ x }: { x: number }) {
   return (
     <g data-part="pickup">
-      <rect className="pickup" x={x - 17} y={-42} width={34} height={84} rx={5} />
+      <rect
+        className="pickup"
+        x={x - pickups.halfWidth}
+        y={-pickups.halfHeight}
+        width={pickups.halfWidth * 2}
+        height={pickups.halfHeight * 2}
+        rx={5}
+      />
       {[-8, 8].map((offset) =>
         stringNumbers.map((string) => (
           <circle
@@ -234,8 +242,8 @@ const Drawing = memo(function Drawing() {
       <Headstock />
       <Body />
       <Controls />
-      <Pickup x={507} />
-      <Pickup x={606} />
+      <Pickup x={pickups.neck} />
+      <Pickup x={pickups.bridge} />
       <Bridge />
       <Fretboard />
       {stringNumbers.map((string) => (
