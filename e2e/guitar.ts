@@ -1,0 +1,60 @@
+import { expect, type Page } from '@playwright/test';
+import { positionCentre, type Point, type Position } from '../src/guitar/geometry';
+
+/** Where a point of the guitar, in millimetres, is on screen right now. */
+export async function pointAt(page: Page, { x, y }: { x: number; y: number }) {
+  return page.locator('.playable').evaluate(
+    (element, point) => {
+      const { x, y } = new DOMPoint(point.x, point.y).matrixTransform(
+        (element as SVGPathElement).getScreenCTM()!,
+      );
+      return { x, y };
+    },
+    { x, y },
+  );
+}
+
+export async function click(page: Page, position: Position) {
+  const { x, y } = await pointAt(page, positionCentre(position));
+  await page.mouse.click(x, y);
+}
+
+export const sounded = (page: Page) =>
+  page
+    .locator('[data-sounded-string]')
+    .evaluateAll((marks) =>
+      marks.map((mark) => `${mark.getAttribute('data-sounded-string')}:${mark.getAttribute('data-sounded-fret')}`),
+    );
+
+export const ready = (page: Page) => expect(page.locator('.playable[data-ready=true]')).toBeAttached();
+
+/** Drags in a single jump by default, as a very fast hand would. */
+export async function drag(page: Page, points: { x: number; y: number }[], steps = 1) {
+  const [start, ...rest] = await Promise.all(points.map((point) => pointAt(page, point)));
+  await page.mouse.move(start!.x, start!.y);
+  await page.mouse.down();
+  for (const { x, y } of rest) await page.mouse.move(x, y, { steps });
+  await page.mouse.up();
+}
+
+export const above = { x: 560, y: -60 };
+export const below = { x: 560, y: 60 };
+
+/** Drags fingers on a touch screen. Only Chromium lets a test do this. */
+export async function dragFingers(page: Page, fingers: { from: Point; to: Point }[], steps = 8) {
+  const browser = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: Point[]) =>
+    browser.send('Input.dispatchTouchEvent', { type, touchPoints });
+  const at = (part: number) =>
+    fingers.map(({ from, to }, id) => ({
+      id,
+      x: from.x + (to.x - from.x) * part,
+      y: from.y + (to.y - from.y) * part,
+    }));
+  // Fingers never land at exactly the same moment.
+  for (let count = 1; count <= fingers.length; count++) {
+    await touch('touchStart', at(0).slice(0, count));
+  }
+  for (let step = 1; step <= steps; step++) await touch('touchMove', at(step / steps));
+  await touch('touchEnd', []);
+}
