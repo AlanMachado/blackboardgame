@@ -1,17 +1,11 @@
-import { useLayoutEffect, useState, useSyncExternalStore } from 'react';
+import { useLayoutEffect, useState } from 'react';
+import { useMediaQuery } from '../useMediaQuery';
 import { defaultLocale, loadChoices, saveChoices, type Settings } from './settings';
-
-const darkQuery = matchMedia('(prefers-color-scheme: dark)');
-
-const subscribeToSystemTheme = (onChange: () => void) => {
-  darkQuery.addEventListener('change', onChange);
-  return () => darkQuery.removeEventListener('change', onChange);
-};
 
 /** The Player's choices, falling back to what the browser and system prefer. */
 export function useSettings() {
   const [choices, setChoices] = useState(loadChoices);
-  const systemIsDark = useSyncExternalStore(subscribeToSystemTheme, () => darkQuery.matches);
+  const systemIsDark = useMediaQuery('(prefers-color-scheme: dark)');
 
   const settings: Settings = {
     locale: choices.locale ?? defaultLocale(navigator.languages),

@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { noteName } from '../music/noteNames';
 import { noteAt } from '../music/notes';
+import { isInScale, isRoot, type Scale } from '../music/scales';
 import {
   fretNumbers,
   fretX,
@@ -99,20 +100,84 @@ export const OpenStringNames = memo(function OpenStringNames({ names, size }: Na
   );
 });
 
-/** The name of every Position. */
-export const EveryName = memo(function EveryName({ names, size }: NamesProps) {
+const everyPosition: readonly Position[] = stringNumbers.flatMap((string) =>
+  [0, ...fretNumbers].map((fret) => ({ string, fret })),
+);
+
+/** The size of a mark that holds a name, no wider than the fret allows. */
+function markAround(position: Position, name: string, size: number) {
+  const height = Math.max(size * 1.15, 6.4);
+  const width = textWidth(name, size) + size * 0.5;
+  return { height, width: Math.max(height, Math.min(width, roomAt(position.fret) + 1.6)) };
+}
+
+type ScaleMarksProps = {
+  scale: Scale;
+  /** Left out when the marks carry no names. */
+  names: readonly string[] | undefined;
+  size: number;
+};
+
+/** Marks every Position in a Scale: Roots are square and the others round. */
+export const ScaleMarks = memo(function ScaleMarks({ scale, names, size }: ScaleMarksProps) {
   return (
-    <g className="note-names">
-      {stringNumbers.flatMap((string) =>
-        [0, ...fretNumbers].map((fret) => {
-          const position = { string, fret };
+    <g className="scale-marks">
+      {everyPosition
+        .filter((position) => isInScale(noteAt(position), scale))
+        .map((position) => {
+          const { string, fret } = position;
+          const note = noteAt(position);
+          const name = names && noteName(note, names);
+          const { x, y } = positionCentre(position);
+          const { width, height } = name
+            ? markAround(position, name, size)
+            : { width: 6.4, height: 6.4 };
+          const root = isRoot(note, scale);
+          return (
+            <g
+              key={`${string} ${fret}`}
+              className={root ? 'root' : undefined}
+              data-scale-string={string}
+              data-scale-fret={fret}
+              data-root={root}
+            >
+              <rect
+                x={x - width / 2}
+                y={y - height / 2}
+                width={width}
+                height={height}
+                rx={root ? 0.6 : height / 2}
+              />
+              {name && (
+                <g data-name-string={string} data-name-fret={fret}>
+                  <Name position={position} name={name} size={size} />
+                </g>
+              )}
+            </g>
+          );
+        })}
+    </g>
+  );
+});
+
+/** The name of every Position, except those that a Scale's marks already name. */
+export const EveryName = memo(function EveryName({
+  names,
+  size,
+  scale,
+}: NamesProps & { scale: Scale | undefined }) {
+  return (
+    <g className="note-names" data-beside-scale={scale !== undefined}>
+      {everyPosition
+        .filter((position) => !scale || !isInScale(noteAt(position), scale))
+        .map((position) => {
+          const { string, fret } = position;
           return (
             <g key={`${string} ${fret}`} data-name-string={string} data-name-fret={fret}>
               <Name position={position} name={noteName(noteAt(position), names)} size={size} />
             </g>
           );
-        }),
-      )}
+        })}
     </g>
   );
 });
@@ -130,9 +195,9 @@ export function SoundedName({
   const size = fits ? sizeOnString : besideSize;
   const name = noteName(noteAt(position), names);
   const centre = positionCentre(position);
-  const width = textWidth(name, size) + size * 0.5;
 
   if (!fits) {
+    const width = textWidth(name, size) + size * 0.5;
     const x = centre.x + size * 0.8;
     const y = rowY(position.string, size);
     return (
@@ -145,14 +210,13 @@ export function SoundedName({
     );
   }
 
-  const height = Math.max(size * 1.15, 6.4);
-  const fitted = Math.max(height, Math.min(width, roomAt(position.fret) + 1.6));
+  const { width, height } = markAround(position, name, size);
   return (
     <g className="sounded-name">
       <rect
-        x={centre.x - fitted / 2}
+        x={centre.x - width / 2}
         y={centre.y - height / 2}
-        width={fitted}
+        width={width}
         height={height}
         rx={height * 0.45}
       />

@@ -1,4 +1,5 @@
 import type { RegionId } from '../guitar/regions';
+import type { ScaleKind } from '../music/scales';
 
 export const locales = ['pt-BR', 'en'] as const;
 export type Locale = (typeof locales)[number];
@@ -29,6 +30,36 @@ const en = {
   noteNames: 'Note names',
   noNames: 'No names',
   everyNote: 'All notes',
+  settings: 'Settings',
+  scale: 'Scale',
+  noScale: 'No scale',
+  root: 'Root',
+  scaleTitle: (root: string, scale: string) => `${root} ${scale.toLowerCase()}`,
+  scaleMeaning: 'A scale is a group of Notes that sound good together. Choose one to see it on the neck.',
+  rootMeaning:
+    'The square marks are the Root: the Note that names the scale, and where it feels at rest.',
+  scales: {
+    major: {
+      name: 'Major',
+      meaning: 'Seven Notes with a bright, settled sound. From C, it is the familiar Do Re Mi.',
+    },
+    naturalMinor: {
+      name: 'Natural minor',
+      meaning: 'Seven Notes with a sadder, more serious sound than the major scale.',
+    },
+    majorPentatonic: {
+      name: 'Major pentatonic',
+      meaning: 'Five Notes of the major scale. They blend easily, and are common in country and pop.',
+    },
+    minorPentatonic: {
+      name: 'Minor pentatonic',
+      meaning: 'Five Notes that blend easily. Many people start improvising rock and blues with it.',
+    },
+    blues: {
+      name: 'Blues',
+      meaning: 'The minor pentatonic with one more Note, which gives the tense sound of the blues.',
+    },
+  } satisfies Record<ScaleKind, { name: string; meaning: string }>,
   solfege: ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Ti'],
   whatIs: (terms: string[]) => `What these mean: ${terms.join(', ')}`,
   terms: {
@@ -91,6 +122,36 @@ const ptBR: Messages = {
   noteNames: 'Nomes das notas',
   noNames: 'Sem nomes',
   everyNote: 'Todas as notas',
+  settings: 'Ajustes',
+  scale: 'Escala',
+  noScale: 'Sem escala',
+  root: 'Tônica',
+  scaleTitle: (root: string, scale: string) => `${root} ${scale.toLowerCase()}`,
+  scaleMeaning: 'Uma escala é um grupo de notas que combinam entre si. Escolha uma para ver no braço.',
+  rootMeaning:
+    'As marcas quadradas são a tônica: a nota que dá nome à escala e onde ela parece descansar.',
+  scales: {
+    major: {
+      name: 'Maior',
+      meaning: 'Sete notas com um som alegre e estável. Começando em Dó, é o conhecido Dó Ré Mi.',
+    },
+    naturalMinor: {
+      name: 'Menor natural',
+      meaning: 'Sete notas com um som mais triste e sério que o da escala maior.',
+    },
+    majorPentatonic: {
+      name: 'Pentatônica maior',
+      meaning: 'Cinco notas da escala maior. Combinam com facilidade e são comuns no country e no pop.',
+    },
+    minorPentatonic: {
+      name: 'Pentatônica menor',
+      meaning: 'Cinco notas que combinam com facilidade. Muita gente começa a improvisar rock e blues com ela.',
+    },
+    blues: {
+      name: 'Blues',
+      meaning: 'A pentatônica menor com uma nota a mais, que dá o som tenso do blues.',
+    },
+  },
   solfege: ['Dó', 'Ré', 'Mi', 'Fá', 'Sol', 'Lá', 'Si'],
   whatIs: (terms: string[]) => `O que significa: ${terms.join(', ')}`,
   terms: {
