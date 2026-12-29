@@ -1,0 +1,282 @@
+/* The stage behind the guitar changes with the mode; the guitar itself does not. */
+:root {
+  color-scheme: light;
+  --stage: #f7d98c;
+  --stage-shadow: #dfb95f;
+  --ink: #18304b;
+  --on-ink: #fff6df;
+
+  --lacquer: #3f9c93;
+  --lacquer-edge: #1f5f5b;
+  --lacquer-shine: #8fd0c6;
+  --rosewood: #3a2320;
+  --metal: #dfe5e8;
+  --metal-dark: #71808a;
+  --ivory: #f8efd9;
+  --black-plastic: #1d1f26;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --stage: #3b2547;
+  --stage-shadow: #291733;
+  --ink: #fbe7bd;
+  --on-ink: #2d1a38;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--stage);
+  color: var(--ink);
+  font-family: 'Gabarito Variable', sans-serif;
+  font-size: 1.125rem;
+  line-height: 1.4;
+}
+
+#root {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100dvh;
+  padding: max(1rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right))
+    max(1rem, env(safe-area-inset-bottom)) max(1.5rem, env(safe-area-inset-left));
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+}
+
+h1 {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+}
+
+.choice-group {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice-group label {
+  position: relative;
+  cursor: pointer;
+}
+
+.choice-group input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choice-group span {
+  display: grid;
+  place-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
+  border-radius: 0.5rem;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.choice-group input:checked + span {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.choice-group input:focus-visible + span {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  text-align: center;
+}
+
+main p {
+  margin: 0;
+  text-wrap: balance;
+}
+
+.turn-sideways {
+  display: none;
+}
+
+.virtual-guitar {
+  flex: 0 1 auto;
+  width: 100%;
+  min-height: 0;
+  aspect-ratio: 1036 / 372;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (max-height: 30rem) {
+  #root {
+    padding-top: max(0.4rem, env(safe-area-inset-top));
+    padding-bottom: max(0.4rem, env(safe-area-inset-bottom));
+  }
+
+  h1 {
+    font-size: 1.5rem;
+  }
+
+  main p {
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 40rem) and (orientation: portrait) {
+  .turn-sideways {
+    display: block;
+    margin-top: 0.75rem;
+  }
+}
+
+/* Guitar materials */
+.cast-shadow {
+  fill: var(--stage-shadow);
+}
+
+.lacquer {
+  fill: var(--lacquer);
+}
+
+.lacquer-edge {
+  stroke: var(--lacquer-edge);
+  stroke-width: 2.5;
+}
+
+.lacquer-shine {
+  fill: none;
+  stroke: var(--lacquer-shine);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.pickguard {
+  fill: url(#tortoiseshell);
+  stroke: var(--ivory);
+  stroke-width: 2;
+}
+
+.shell-base {
+  fill: #6b2a1c;
+}
+
+.shell-light {
+  fill: #96432a;
+}
+
+.shell-dark {
+  fill: #471a14;
+}
+
+.metal {
+  fill: var(--metal);
+}
+
+.metal-edge {
+  stroke: var(--metal-dark);
+  stroke-width: 1.2;
+}
+
+.metal-dark {
+  fill: var(--metal-dark);
+}
+
+.saddle {
+  fill: #a9b5bc;
+  stroke: var(--metal-dark);
+  stroke-width: 0.8;
+}
+
+.tuner,
+.nut,
+.inlay,
+.knob-top {
+  fill: var(--ivory);
+}
+
+.tuner {
+  stroke: #a8946b;
+  stroke-width: 1;
+}
+
+.pickup,
+.switch-slot {
+  fill: var(--black-plastic);
+}
+
+.knob {
+  fill: #e9d9b3;
+  stroke: #8d774c;
+  stroke-width: 1;
+}
+
+.knob-mark {
+  stroke: var(--black-plastic);
+  stroke-width: 1.6;
+}
+
+.fretboard {
+  fill: var(--rosewood);
+  stroke: var(--ivory);
+  stroke-width: 1.6;
+}
+
+.fret {
+  stroke: #b9a985;
+  stroke-width: 1.8;
+}
+
+.string,
+.string-shadow,
+.string-winding {
+  fill: none;
+  stroke-linejoin: round;
+}
+
+.string {
+  stroke: #f3f5f4;
+}
+
+.string-shadow {
+  stroke: #14100f;
+  stroke-opacity: 0.7;
+  transform: translateY(0.7px);
+}
+
+.string-winding {
+  stroke: #8b7a5c;
+  stroke-dasharray: 0.6 0.9;
+}

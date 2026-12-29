@@ -1,0 +1,56 @@
+import { locales, type Locale } from '../i18n/messages';
+
+export const themes = ['light', 'dark'] as const;
+export type Theme = (typeof themes)[number];
+
+export type Settings = { locale: Locale; theme: Theme };
+
+const storageKey = 'fretboard.settings';
+
+const oneOf = <T extends string>(allowed: readonly T[], value: unknown): T | undefined =>
+  allowed.find((candidate) => candidate === value);
+
+/** Reads saved choices, ignoring anything missing or no longer valid. */
+export function parseChoices(raw: string | null): Partial<Settings> {
+  let saved: unknown;
+  try {
+    saved = JSON.parse(raw ?? '{}');
+  } catch {
+    return {};
+  }
+  if (typeof saved !== 'object' || saved === null) return {};
+  const { locale, theme } = saved as Record<string, unknown>;
+  const choices: Partial<Settings> = {};
+  const validLocale = oneOf(locales, locale);
+  const validTheme = oneOf(themes, theme);
+  if (validLocale) choices.locale = validLocale;
+  if (validTheme) choices.theme = validTheme;
+  return choices;
+}
+
+export function defaultLocale(browserLanguages: readonly string[]): Locale {
+  for (const language of browserLanguages) {
+    const base = language.toLowerCase().split('-')[0];
+    if (base === 'pt') return 'pt-BR';
+    if (base === 'en') return 'en';
+  }
+  return 'en';
+}
+
+// Browsers can refuse storage (private windows, blocked cookies). The simulator
+// still works then; it just forgets the choices on reload.
+export function loadChoices(): Partial<Settings> {
+  try {
+    return parseChoices(localStorage.getItem(storageKey));
+  } catch {
+    return {};
+  }
+}
+
+export function saveChoices(choices: Partial<Settings>): void {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(choices));
+  } catch {
+    // See above.
+  }
+}

@@ -1,0 +1,235 @@
+import {
+  fretboardEnd,
+  fretboardHalfWidth,
+  fretNumbers,
+  fretX,
+  scaleLength,
+  stringNumbers,
+  stringY,
+  type StringNumber,
+} from './geometry';
+
+const viewBox = '-192 -186 1036 372';
+
+const bodyOutline =
+  'M470 -29 C462 -58 446 -74 418 -88 C398 -99 402 -126 428 -134 C478 -149 520 -122 566 -116 ' +
+  'C622 -109 646 -164 716 -168 C790 -171 830 -104 830 -14 C830 78 796 162 708 168 ' +
+  'C636 173 612 120 552 119 C500 118 456 166 388 152 C348 143 340 108 370 96 C408 82 436 60 442 29 Z';
+
+const headstockOutline =
+  'M4 -21.5 C-10 -22 -14 -38 -30 -39 L-140 -45 C-160 -46 -160 -30 -172 -22 C-184 -13 -178 -2 -168 4 ' +
+  'C-156 12 -160 46 -140 45 L-30 39 C-14 38 -10 22 4 21.5 Z';
+
+const pickguardOutline =
+  'M480 -36 L640 -44 C660 -46 668 -62 684 -76 C704 -92 742 -84 758 -104 C772 -124 748 -152 716 -152 ' +
+  'C660 -150 628 -98 566 -103 C520 -107 484 -130 440 -122 C424 -118 424 -106 436 -98 C460 -84 474 -64 480 -36 Z';
+
+const tuningPosts: Record<StringNumber, { x: number; y: number }> = {
+  1: { x: -42, y: -25 },
+  2: { x: -82, y: -25 },
+  3: { x: -122, y: -25 },
+  4: { x: -122, y: 25 },
+  5: { x: -82, y: 25 },
+  6: { x: -42, y: 25 },
+};
+
+/** Drawn a little thicker than real strings so the thin ones survive on a phone. */
+const stringThickness: Record<StringNumber, number> = {
+  1: 1,
+  2: 1.15,
+  3: 1.35,
+  4: 1.65,
+  5: 2,
+  6: 2.4,
+};
+
+const isWound = (string: StringNumber) => string >= 4;
+
+const singleInlays = [3, 5, 7, 9, 15, 17, 19, 21];
+
+const betweenFrets = (fret: number) => (fretX(fret - 1) + fretX(fret)) / 2;
+
+const saddleX = scaleLength;
+
+function Headstock() {
+  return (
+    <g>
+      {stringNumbers.map((string) => {
+        const { x, y } = tuningPosts[string];
+        const side = Math.sign(y);
+        return (
+          <g key={string}>
+            <rect className="metal-dark" x={x - 2} y={side * 49 - 9} width={4} height={18} />
+            <rect className="tuner" x={x - 9} y={side * 60 - 6} width={18} height={12} rx={5} />
+          </g>
+        );
+      })}
+      <path className="lacquer lacquer-edge" d={headstockOutline} />
+      {stringNumbers.map((string) => (
+        <circle key={string} className="metal metal-edge" {...centre(tuningPosts[string])} r={7.5} />
+      ))}
+    </g>
+  );
+}
+
+const centre = ({ x, y }: { x: number; y: number }) => ({ cx: x, cy: y });
+
+function Body() {
+  return (
+    <g>
+      <rect className="metal-dark" x={826} y={-14} width={10} height={12} rx={3} />
+      <path className="lacquer lacquer-edge" d={bodyOutline} />
+      <path className="lacquer-shine" d="M724 151 C790 143 813 72 814 -10" />
+      <path className="lacquer-shine" d="M366 128 C374 140 404 140 432 133" />
+      <path className="pickguard" d={pickguardOutline} />
+      {[
+        [440, -110],
+        [566, -92],
+        [716, -142],
+        [664, -64],
+      ].map(([x, y]) => (
+        <circle key={x} className="metal" cx={x} cy={y} r={2.4} />
+      ))}
+    </g>
+  );
+}
+
+function Controls() {
+  return (
+    <g>
+      <rect className="switch-slot" x={595} y={-88} width={26} height={5} rx={2.5} />
+      <circle className="knob" cx={615} cy={-85.5} r={5.5} />
+      {[
+        { x: 690, y: -108 },
+        { x: 735, y: -122 },
+      ].map(({ x, y }) => (
+        <g key={x}>
+          <circle className="knob" cx={x} cy={y} r={14} />
+          <circle className="knob-top" cx={x} cy={y} r={9.5} />
+          <line className="knob-mark" x1={x} y1={y - 3} x2={x} y2={y - 13} />
+        </g>
+      ))}
+      <g transform="translate(796 -78) rotate(62)">
+        <rect className="metal metal-edge" x={-17} y={-9} width={34} height={18} rx={9} />
+        <circle className="switch-slot" r={5} />
+      </g>
+    </g>
+  );
+}
+
+function Pickup({ x }: { x: number }) {
+  return (
+    <g data-part="pickup">
+      <rect className="pickup" x={x - 17} y={-42} width={34} height={84} rx={5} />
+      {[-8, 8].map((offset) =>
+        stringNumbers.map((string) => (
+          <circle
+            key={`${offset} ${string}`}
+            className="metal"
+            cx={x + offset}
+            cy={stringY(string, x)}
+            r={2.5}
+          />
+        )),
+      )}
+    </g>
+  );
+}
+
+function Bridge() {
+  return (
+    <g data-part="bridge">
+      <rect className="metal metal-edge" x={saddleX - 12} y={-38} width={52} height={76} rx={4} />
+      {stringNumbers.map((string) => (
+        <g key={string}>
+          <rect
+            className="saddle"
+            x={saddleX - 4}
+            y={stringY(string, saddleX) - 4.4}
+            width={26}
+            height={8.8}
+            rx={1.5}
+          />
+          <circle className="switch-slot" cx={saddleX + 31} cy={stringY(string, saddleX)} r={2.6} />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+function Fretboard() {
+  const end = fretboardHalfWidth(fretboardEnd);
+  const nut = fretboardHalfWidth(0);
+  return (
+    <g>
+      <path
+        className="fretboard"
+        d={`M0 ${-nut} L${fretboardEnd} ${-end} V${end} L0 ${nut} Z`}
+      />
+      {singleInlays.map((fret) => (
+        <circle key={fret} className="inlay" cx={betweenFrets(fret)} cy={0} r={3.6} />
+      ))}
+      {[-1, 1].map((side) => (
+        <circle key={side} className="inlay" cx={betweenFrets(12)} cy={side * 12.5} r={3.6} />
+      ))}
+      {fretNumbers.map((fret) => {
+        const x = fretX(fret);
+        const half = fretboardHalfWidth(x);
+        return (
+          <line key={fret} data-fret={fret} className="fret" x1={x} x2={x} y1={-half} y2={half} />
+        );
+      })}
+      <rect className="nut" x={-4} y={-nut} width={4} height={nut * 2} rx={0.8} />
+    </g>
+  );
+}
+
+function GuitarString({ string }: { string: StringNumber }) {
+  const post = tuningPosts[string];
+  const bridge = { x: saddleX + 31, y: stringY(string, saddleX) };
+  const path = `M${post.x} ${post.y} L-2 ${stringY(string, 0)} L${saddleX} ${bridge.y} H${bridge.x}`;
+  const strokeWidth = stringThickness[string];
+  return (
+    <g data-string={string}>
+      <path className="string-shadow" d={path} strokeWidth={strokeWidth + 1} />
+      <path className="string" d={path} strokeWidth={strokeWidth} />
+      {isWound(string) && <path className="string-winding" d={path} strokeWidth={strokeWidth} />}
+    </g>
+  );
+}
+
+/** The whole guitar from the front, headstock on the left (ADR 0002). */
+export function VirtualGuitar({ description }: { description: string }) {
+  return (
+    <svg className="virtual-guitar" viewBox={viewBox} role="img" aria-label={description}>
+      <defs>
+        <pattern id="tortoiseshell" width="118" height="74" patternUnits="userSpaceOnUse">
+          <rect className="shell-base" width="118" height="74" />
+          <path
+            className="shell-light"
+            d="M6 14 C16 2 30 12 42 7 C54 3 56 14 45 19 C34 23 30 17 22 24 C12 32 -2 25 6 14 Z M66 34 C76 26 82 36 96 29 C110 24 114 36 102 42 C92 47 86 43 78 50 C68 57 56 43 66 34 Z M20 54 C30 46 40 52 48 58 C54 66 40 72 30 68 C22 66 12 62 20 54 Z"
+          />
+          <path
+            className="shell-dark"
+            d="M70 6 C82 0 90 10 102 8 C112 8 110 20 98 20 C86 20 82 26 72 20 C64 16 62 10 70 6 Z M10 38 C20 32 30 40 44 34 C56 30 58 42 48 46 C36 50 28 44 18 49 C6 52 2 43 10 38 Z M74 62 C84 54 98 62 106 58 C114 58 112 70 100 70 C90 73 68 72 74 62 Z"
+          />
+        </pattern>
+      </defs>
+      <g className="cast-shadow" transform="translate(7 11)">
+        <path d={bodyOutline} />
+        <path d={headstockOutline} />
+        <rect x={0} y={-22} width={460} height={46} />
+      </g>
+      <Headstock />
+      <Body />
+      <Controls />
+      <Pickup x={507} />
+      <Pickup x={606} />
+      <Bridge />
+      <Fretboard />
+      {stringNumbers.map((string) => (
+        <GuitarString key={string} string={string} />
+      ))}
+    </svg>
+  );
+}
