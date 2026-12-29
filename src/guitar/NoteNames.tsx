@@ -74,7 +74,7 @@ function Name({ position, name, size }: NameProps) {
 }
 
 /** Six names in their own rows, so that a Strum's names never cover each other. */
-const rowY = (string: StringNumber, size: number) => (string - 3.5) * size * 1.25;
+export const rowY = (string: StringNumber, size: number) => (string - 3.5) * size * 1.25;
 
 type NamesProps = { names: readonly string[]; size: number };
 

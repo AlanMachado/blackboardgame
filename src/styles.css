@@ -109,6 +109,7 @@ h1 {
 }
 
 main {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -364,6 +365,57 @@ main p {
   inset: 4.75rem max(1.5rem, env(safe-area-inset-right)) auto auto;
 }
 
+/* Over the space above the neck, so the guitar does not move when a chord is chosen. */
+.pattern-controls {
+  position: absolute;
+  top: 0.75rem;
+  left: 0;
+  display: flex;
+  gap: 0.5rem;
+  text-align: start;
+}
+
+.pattern-controls > button {
+  background: var(--stage);
+}
+
+.pattern-controls > .start-pattern {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
+  border: 2px solid var(--ink);
+  border-radius: 0.5rem;
+  background: var(--ink);
+  color: var(--on-ink);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.start-pattern svg {
+  width: 0.75rem;
+  fill: currentColor;
+}
+
+.start-pattern:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.start-pattern:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.pattern-controls .panel {
+  top: 8.75rem;
+  max-height: calc(100dvh - 9.5rem);
+}
+
 .panel .choice-group {
   flex-wrap: wrap;
 }
@@ -523,6 +575,21 @@ main p {
     top: 3.5rem;
     max-height: calc(100dvh - 4rem);
     padding: 0.6rem 1rem;
+  }
+
+  .pattern-controls {
+    top: 0.25rem;
+  }
+
+  .pattern-controls > .start-pattern {
+    min-height: 2.5rem;
+    padding: 0 0.6rem;
+    font-size: 0.875rem;
+  }
+
+  .pattern-controls .panel {
+    top: 6.25rem;
+    max-height: calc(100dvh - 6.75rem);
   }
 
   .choice-group + .panel-heading,
@@ -790,6 +857,30 @@ main p {
   stroke: #14100f;
   stroke-width: 1.8;
   stroke-linecap: round;
+}
+
+.picking-marks {
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.picking-marks rect {
+  fill: #14100f;
+  stroke: var(--ivory);
+  stroke-width: 0.6;
+}
+
+.picking-marks text {
+  fill: var(--ivory);
+}
+
+.picking-marks [data-picking-now='true'] rect {
+  fill: #ffb21a;
+  stroke: #14100f;
+}
+
+.picking-marks [data-picking-now='true'] text {
+  fill: #14100f;
 }
 
 .string-names {
