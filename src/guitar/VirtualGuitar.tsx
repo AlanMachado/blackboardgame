@@ -1,4 +1,3 @@
-import type { PointerEvent } from 'react';
 import {
   betweenFrets,
   fretboardEnd,
@@ -6,7 +5,6 @@ import {
   fretNumbers,
   fretX,
   playableOutline,
-  positionAt,
   positionCentre,
   scaleLength,
   stringNumbers,
@@ -14,6 +12,7 @@ import {
   type Position,
   type StringNumber,
 } from './geometry';
+import { useStrum } from './useStrum';
 
 const viewBox = '-192 -186 1036 372';
 
@@ -226,16 +225,16 @@ type Props = {
 
 /** The whole guitar from the front, headstock on the left (ADR 0002). */
 export function VirtualGuitar({ description, sounded, onPlay }: Props) {
-  const play = (event: PointerEvent<SVGPathElement>) => {
-    if (!onPlay || event.button !== 0) return;
-    const toGuitar = event.currentTarget.getScreenCTM()?.inverse();
-    if (!toGuitar) return;
-    const { x, y } = new DOMPoint(event.clientX, event.clientY).matrixTransform(toGuitar);
-    onPlay(positionAt(x, y));
-  };
+  const strum = useStrum(onPlay);
 
   return (
-    <svg className="virtual-guitar" viewBox={viewBox} role="img" aria-label={description}>
+    <svg
+      className="virtual-guitar"
+      viewBox={viewBox}
+      role="img"
+      aria-label={description}
+      {...strum}
+    >
       <defs>
         <pattern id="tortoiseshell" width="118" height="74" patternUnits="userSpaceOnUse">
           <rect className="shell-base" width="118" height="74" />
@@ -271,7 +270,6 @@ export function VirtualGuitar({ description, sounded, onPlay }: Props) {
         className="playable"
         data-ready={onPlay !== undefined}
         d={playableOutline}
-        onPointerDown={play}
       />
     </svg>
   );

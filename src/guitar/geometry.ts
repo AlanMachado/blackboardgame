@@ -14,6 +14,8 @@ export const fretNumbers = Array.from({ length: fretCount }, (_, index) => index
 /** One string at one fret. Fret 0 is the open string. */
 export type Position = { string: StringNumber; fret: number };
 
+export type Point = { x: number; y: number };
+
 const nutStringSpacing = 7;
 const bridgeStringSpacing = 10.4;
 
@@ -69,4 +71,32 @@ export function positionAt(x: number, y: number): Position {
   );
   if (x <= 0 || x > fretboardEnd) return { string: nearest, fret: 0 };
   return { string: nearest, fret: fretNumbers.find((fret) => x <= fretX(fret)) ?? fretCount };
+}
+
+export function isPlayable({ x, y }: Point): boolean {
+  return (
+    x >= playableStart &&
+    x <= playableEnd &&
+    y >= stringY(1, x) - reachBeyondOuterStrings &&
+    y <= stringY(6, x) + reachBeyondOuterStrings
+  );
+}
+
+/**
+ * The Positions met when moving in a straight line, in the order they are crossed.
+ * Checking the whole line means a fast drag cannot jump over a string.
+ */
+export function crossedPositions(from: Point, to: Point): Position[] {
+  return stringNumbers
+    .flatMap((string) => {
+      const before = from.y - stringY(string, from.x);
+      const after = to.y - stringY(string, to.x);
+      if (before < 0 === after < 0) return [];
+      const progress = before / (before - after);
+      const x = from.x + progress * (to.x - from.x);
+      if (x < playableStart || x > playableEnd) return [];
+      return [{ progress, position: { string, fret: positionAt(x, stringY(string, x)).fret } }];
+    })
+    .sort((a, b) => a.progress - b.progress)
+    .map(({ position }) => position);
 }
