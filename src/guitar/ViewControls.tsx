@@ -1,5 +1,6 @@
 import { useRef, type KeyboardEvent, type PointerEvent } from 'react';
 import { ChoiceGroup } from '../ChoiceGroup';
+import { Explanation } from '../Explanation';
 import type { Messages } from '../i18n/messages';
 import type { Point } from './geometry';
 import { bodyOutline, headstockOutline } from './outlines';
@@ -127,12 +128,15 @@ export function ViewControls({ text, view, visibleRatio, changeView }: Props) {
           </svg>
         </button>
       </div>
-      <ChoiceGroup
-        label={text.region}
-        options={regions.map(({ id }) => ({ value: id, label: text.regions[id] }))}
-        value={regionOf(view)}
-        onChange={(chosen) => changeView(() => regions.find(({ id }) => id === chosen)!.view)}
-      />
+      <div className="with-explanation">
+        <ChoiceGroup
+          label={text.region}
+          options={regions.map(({ id }) => ({ value: id, label: text.regions[id] }))}
+          value={regionOf(view)}
+          onChange={(chosen) => changeView(() => regions.find(({ id }) => id === chosen)!.view)}
+        />
+        <Explanation text={text} terms={['fret', 'openString', 'pickup']} opens="above" />
+      </div>
     </div>
   );
 }

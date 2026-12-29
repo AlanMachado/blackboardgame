@@ -203,7 +203,7 @@ main p {
   gap: 0.5rem;
 }
 
-.view-controls button {
+.zoom-controls button {
   width: 2.75rem;
   height: 2.75rem;
   padding: 0.7rem;
@@ -214,12 +214,12 @@ main p {
   cursor: pointer;
 }
 
-.view-controls button:disabled {
+.zoom-controls button:disabled {
   opacity: 0.35;
   cursor: default;
 }
 
-.view-controls button svg {
+.zoom-controls button svg {
   display: block;
   stroke: currentColor;
   stroke-width: 2.6;
@@ -251,12 +251,153 @@ main p {
   stroke-width: 18;
 }
 
+.with-explanation {
+  display: flex;
+  align-items: center;
+}
+
+.choice-group span,
+.switch {
+  white-space: nowrap;
+}
+
+.switch {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.switch input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.switch-track {
+  width: 2.25rem;
+  height: 1.25rem;
+  padding: 0.125rem;
+  border: 2px solid currentColor;
+  border-radius: 1rem;
+}
+
+.switch-track::before {
+  content: '';
+  display: block;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: currentColor;
+  transition: translate 120ms;
+}
+
+.switch input:checked + .switch-track {
+  background: var(--ink);
+}
+
+.switch input:checked + .switch-track::before {
+  background: var(--on-ink);
+  translate: 1rem;
+}
+
+.switch input:focus-visible + .switch-track {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.explain {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.explain span {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.explain:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: -2px;
+  border-radius: 0.5rem;
+}
+
+.explanation {
+  text-align: start;
+  position: fixed;
+  width: min(30rem, 100vw - 2rem);
+  max-height: calc(100dvh - 7rem);
+  margin: 0 auto;
+  padding: 1rem 1.25rem;
+  overflow: auto;
+  border: 0;
+  border-radius: 0.75rem;
+  background: var(--ink);
+  color: var(--on-ink);
+  font-size: 1rem;
+}
+
+.explanation[data-opens='below'] {
+  inset: 4.5rem 0 auto;
+}
+
+.explanation[data-opens='above'] {
+  inset: auto 0 4.5rem;
+}
+
+.explanation dl {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.explanation dt {
+  font-weight: 700;
+}
+
+.explanation dd {
+  margin: 0;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
+}
+
+@media (max-width: 70rem) {
+  .settings {
+    column-gap: 0.5rem;
+  }
+
+  .choice-group span,
+  .switch {
+    padding: 0 0.7rem;
+  }
 }
 
 @media (max-height: 30rem) {
@@ -281,13 +422,59 @@ main p {
     gap: 0;
   }
 
-  .view-controls .choice-group span {
-    padding: 0 0.5rem;
+  .settings {
+    gap: 0.25rem 0.5rem;
+  }
+
+  .choice-group span {
+    padding: 0 0.45rem;
     font-size: 0.875rem;
+  }
+
+  .switch {
+    gap: 0.35rem;
+    padding: 0 0.45rem;
+    font-size: 0.875rem;
+  }
+
+  .explain {
+    width: 2rem;
+  }
+
+  .explanation {
+    width: min(44rem, 100vw - 2rem);
+    padding: 0.75rem 1rem;
+    font-size: 0.9375rem;
+  }
+}
+
+/* On the smallest phones the controls need the room of the name. */
+@media (max-height: 30rem) and (max-width: 48rem) {
+  h1 {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  header {
+    justify-content: center;
+  }
+
+  .settings {
+    column-gap: 0;
+  }
+
+  .choice-group span,
+  .switch {
+    padding: 0 0.35rem;
   }
 }
 
 @media (max-width: 40rem) and (orientation: portrait) {
+  .with-explanation {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
   .turn-sideways {
     display: block;
     margin-top: 0.75rem;
@@ -357,6 +544,11 @@ main p {
 .inlay,
 .knob-top {
   fill: var(--ivory);
+}
+
+/* The dots would show around the names as smudges. */
+[data-every-name='true'] .inlay {
+  opacity: 0.2;
 }
 
 .tuner {
@@ -431,6 +623,36 @@ main p {
   cursor: pointer;
 }
 
+.note-names,
+.string-names,
+.sounded-name {
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+/* The dark edge keeps a name clear of the string behind it. */
+.note-names {
+  fill: var(--ivory);
+  stroke: var(--rosewood);
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.string-names {
+  fill: var(--ink);
+}
+
+.sounded-name rect {
+  fill: #ffb21a;
+  stroke: #14100f;
+  stroke-width: 0.8;
+}
+
+.sounded-name text {
+  fill: #14100f;
+}
+
 .sounded-position {
   fill: #ffb21a;
   stroke: #14100f;
@@ -453,6 +675,10 @@ main p {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .switch-track::before {
+    transition: none;
+  }
+
   .sounded-string {
     animation: none;
   }
