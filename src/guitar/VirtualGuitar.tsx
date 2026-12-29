@@ -18,6 +18,8 @@ import {
   type StringNumber,
 } from './geometry';
 import { EveryName, OpenStringNames, ScaleMarks, SoundedName, type NameStyle } from './NoteNames';
+import type { Pick as Picked, PickingFinger } from '../music/patterns';
+import { PickingMarks } from './PickingMarks';
 import { bodyOutline, headstockOutline, tuningPosts } from './outlines';
 import { pickups } from './regions';
 import { useGestures } from './useGestures';
@@ -276,6 +278,15 @@ type Props = {
   scale: Scale | undefined;
   /** The Open Chord being held, whose Notes are the only ones that sound. */
   chord: OpenChord | undefined;
+  /** The Fingerpicking Pattern being shown, if any. */
+  picking:
+    | {
+        picks: readonly (readonly Picked[])[];
+        current: readonly Picked[] | undefined;
+        fingerNames: Record<PickingFinger, string>;
+        pixelsPerMillimetre: number;
+      }
+    | undefined;
   /** Left out while the guitar cannot be played yet. */
   onPlay?: (position: Position) => void;
   /** The last press turned out to be the start of a pinch. */
@@ -291,6 +302,7 @@ export function VirtualGuitar({
   shownNames,
   scale,
   chord,
+  picking,
   onPlay,
   onTakeBack,
   view,
@@ -352,6 +364,7 @@ export function VirtualGuitar({
           <SoundedMark key={position.id} position={position} shownNames={shownNames} />
         ))
       )}
+      {picking && <PickingMarks {...picking} view={view} />}
       <path className="beside-strings" d={besideStringsOutline} />
       <path className="playable" data-ready={onPlay !== undefined} d={playableOutline} />
     </svg>

@@ -46,15 +46,30 @@ export class SoundEngine {
     if (context.state !== 'running') void context.resume().catch(() => {});
   }
 
-  /** Sounds a Note, replacing the one on that string. `onEnd` runs if it rings out undisturbed. */
-  play(string: StringNumber, note: Note, onEnd: () => void): void {
+  /** The time on the sound clock, in seconds. */
+  now(): number {
+    return this.#audio().context.currentTime;
+  }
+
+  /** Seconds until a sound booked for this time reaches the speakers. */
+  untilHeard(at: number): number {
+    const { context } = this.#audio();
+    // Not every browser knows how long its speakers take.
+    return Math.max(0, at - context.currentTime + (context.outputLatency || 0));
+  }
+
+  /**
+   * Sounds a Note, replacing the one on that string. `onEnd` runs if it rings out undisturbed.
+   * With `at`, the Note is booked for that time on the sound clock instead of sounding now.
+   */
+  play(string: StringNumber, note: Note, onEnd: () => void, at?: number): void {
     const { context, output } = this.#audio();
     const { file, speed } = recordingFor(note);
     const recording = this.#buffers.get(file);
     if (!recording) return;
     this.wake();
-    const start = Math.max(context.currentTime, this.#lastStart + stringGap);
-    this.#lastStart = start;
+    const start = at ?? Math.max(context.currentTime, this.#lastStart + stringGap);
+    if (at === undefined) this.#lastStart = start;
     this.#silence(string, start);
 
     const source = new AudioBufferSourceNode(context, {

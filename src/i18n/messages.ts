@@ -1,5 +1,6 @@
 import type { RegionId } from '../guitar/regions';
 import type { ChordKind } from '../music/chords';
+import type { PatternId, PickingFinger, Speed } from '../music/patterns';
 import type { ScaleKind } from '../music/scales';
 
 export const locales = ['pt-BR', 'en'] as const;
@@ -32,6 +33,37 @@ const en = {
   noNames: 'No names',
   everyNote: 'All notes',
   settings: 'Settings',
+  pattern: 'Fingerpicking',
+  startPattern: 'Play pattern',
+  stopPattern: 'Stop',
+  speed: 'Speed',
+  speeds: { verySlow: 'Very slow', slow: 'Slow', normal: 'Normal' } satisfies Record<Speed, string>,
+  pickingFingers: {
+    thumb: 'thumb',
+    index: 'index',
+    middle: 'middle',
+    ring: 'ring',
+  } satisfies Record<PickingFinger, string>,
+  pickingFingersGuide:
+    'The labels on the strings show which finger of the other hand picks each one: the thumb takes the thick strings, the index finger the 3rd, the middle finger the 2nd and the ring finger the 1st, the thinnest.',
+  patterns: {
+    rising: {
+      name: 'Rising',
+      meaning: 'Thumb, index, middle and ring, one after the other.',
+    },
+    upAndDown: {
+      name: 'Up and down',
+      meaning: 'The fingers go from the thumb to the ring finger and come back.',
+    },
+    bassAndChord: {
+      name: 'Bass and chord',
+      meaning: 'The thumb plays alone, then the other three fingers pick together.',
+    },
+    steadyThumb: {
+      name: 'Steady thumb',
+      meaning: 'The thumb plays every other Note, and the other fingers fill the gaps.',
+    },
+  } satisfies Record<PatternId, { name: string; meaning: string }>,
   chord: 'Chord',
   noChord: 'No chord',
   chordTitle: (root: string, kind: ChordKind) => `${root} ${kind}`,
@@ -131,6 +163,32 @@ const ptBR: Messages = {
   noNames: 'Sem nomes',
   everyNote: 'Todas as notas',
   settings: 'Ajustes',
+  pattern: 'Dedilhado',
+  startPattern: 'Tocar dedilhado',
+  stopPattern: 'Parar',
+  speed: 'Velocidade',
+  speeds: { verySlow: 'Bem devagar', slow: 'Devagar', normal: 'Normal' },
+  pickingFingers: { thumb: 'polegar', index: 'indicador', middle: 'médio', ring: 'anelar' },
+  pickingFingersGuide:
+    'As etiquetas nas cordas mostram qual dedo da outra mão toca cada uma: o polegar cuida das cordas grossas, o indicador da 3ª, o médio da 2ª e o anelar da 1ª, a mais fina.',
+  patterns: {
+    rising: {
+      name: 'Subindo',
+      meaning: 'Polegar, indicador, médio e anelar, um depois do outro.',
+    },
+    upAndDown: {
+      name: 'Sobe e desce',
+      meaning: 'Os dedos vão do polegar ao anelar e voltam.',
+    },
+    bassAndChord: {
+      name: 'Baixo e acorde',
+      meaning: 'O polegar toca sozinho, depois os outros três dedos tocam juntos.',
+    },
+    steadyThumb: {
+      name: 'Polegar constante',
+      meaning: 'O polegar toca uma nota sim, outra não, e os outros dedos preenchem os espaços.',
+    },
+  },
   chord: 'Acorde',
   noChord: 'Sem acorde',
   chordTitle: (root: string, kind: ChordKind) => `${root} ${kind === 'major' ? 'maior' : 'menor'}`,

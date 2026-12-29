@@ -6,6 +6,9 @@ import { SoundEngine } from './soundEngine';
 
 export type SoundStatus = 'loading' | 'ready' | 'failed';
 
+/** The clock that sounds are booked on. */
+export type Clock = Pick<SoundEngine, 'now' | 'untilHeard' | 'wake'>;
+
 const engine = new SoundEngine();
 let lastId = 0;
 
@@ -38,26 +41,32 @@ export function usePlaying() {
     load();
   };
 
-  const play = (position: Position) => {
+  const schedule = useCallback((position: Position, at?: number) => {
     const id = ++lastId;
-    engine.play(position.string, noteAt(position), () =>
-      setSounded((current) => current.filter((other) => other.id !== id)),
+    engine.play(
+      position.string,
+      noteAt(position),
+      () => setSounded((current) => current.filter((other) => other.id !== id)),
+      at,
     );
-    setSounded((current) => [
-      ...current.filter((other) => other.string !== position.string),
-      { ...position, id },
-    ]);
-  };
+    return () =>
+      setSounded((current) => [
+        ...current.filter((other) => other.string !== position.string),
+        { ...position, id },
+      ]);
+  }, []);
+
+  const play = (position: Position) => schedule(position)();
 
   const takeBack = ({ string }: Position) => {
     engine.stop(string);
     setSounded((current) => current.filter((other) => other.string !== string));
   };
 
-  const silence = () => {
+  const silence = useCallback(() => {
     for (const string of stringNumbers) engine.stop(string);
     setSounded([]);
-  };
+  }, []);
 
-  return { soundStatus, sounded, play, takeBack, silence, retry };
+  return { soundStatus, sounded, play, schedule, takeBack, silence, retry, clock: engine as Clock };
 }

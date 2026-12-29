@@ -12,12 +12,15 @@ import { localeNames, locales, messages } from './i18n/messages';
 import { heldPosition, type OpenChord } from './music/chords';
 import { letters, noteNamings } from './music/noteNames';
 import type { Scale } from './music/scales';
+import type { PatternId, Speed } from './music/patterns';
 import { Panel } from './Panel';
+import { PatternControls } from './PatternControls';
 import { ScalePicker } from './ScalePicker';
 import { themes } from './settings/settings';
 import { Switch } from './Switch';
 import { useMediaQuery } from './useMediaQuery';
 import { useSettings } from './settings/useSettings';
+import { usePattern } from './sound/usePattern';
 import { usePlaying } from './sound/usePlaying';
 
 function useStageSize() {
@@ -41,7 +44,10 @@ export function App() {
   const [chord, setChord] = useState<OpenChord>();
   const small = useMediaQuery('(max-width: 70rem), (max-height: 30rem)');
   const { stage, size } = useStageSize();
-  const { soundStatus, sounded, play, takeBack, silence, retry } = usePlaying();
+  const { soundStatus, sounded, play, schedule, takeBack, silence, retry, clock } = usePlaying();
+  const [patternId, setPatternId] = useState<PatternId>('rising');
+  const [speed, setSpeed] = useState<Speed>('normal');
+  const pattern = usePattern({ id: patternId, chord, speed, clock, schedule, silence });
   const text = messages[settings.locale];
   const namesFor = { letters, solfege: text.solfege };
   const shownNames = settings.showNoteNames
@@ -154,12 +160,34 @@ export function App() {
             shownNames={shownNames}
             scale={scale}
             chord={chord}
+            picking={
+              pattern.started
+                ? {
+                    picks: pattern.picks,
+                    current: pattern.current,
+                    fingerNames: text.pickingFingers,
+                    pixelsPerMillimetre: pixelsPerMillimetre(view, size),
+                  }
+                : undefined
+            }
             onPlay={soundStatus === 'ready' ? playHeld : undefined}
             onTakeBack={takeBack}
             view={view}
             changeView={changeView}
           />
         </div>
+        {chord && (
+          <PatternControls
+            text={text}
+            id={patternId}
+            onChoose={setPatternId}
+            speed={speed}
+            onChangeSpeed={setSpeed}
+            started={pattern.started}
+            onStart={soundStatus === 'ready' ? pattern.start : undefined}
+            onStop={pattern.stop}
+          />
+        )}
         <div className="sound-status" data-status={soundStatus} role="status">
           {soundStatus === 'loading' && <p>{text.soundsLoading}</p>}
           {soundStatus === 'failed' && (
