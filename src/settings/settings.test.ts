@@ -4,16 +4,17 @@ import { defaultLocale, parseChoices } from './settings';
 describe('saved choices', () => {
   it('keeps valid choices', () => {
     expect(parseChoices(
-        '{"locale":"pt-BR","theme":"dark","noteNaming":"solfege","showNoteNames":true}',
+        '{"locale":"pt-BR","theme":"dark","noteNaming":"solfege","showNoteNames":true,"nameEveryPosition":true}',
       )).toEqual({
       locale: 'pt-BR',
       theme: 'dark',
       noteNaming: 'solfege',
       showNoteNames: true,
+      nameEveryPosition: true,
     });
   });
 
-  it.each([null, 'not json', 'null', '3', '{"locale":"xx","theme":"blue","noteNaming":1,"showNoteNames":"yes"}'])(
+  it.each([null, 'not json', 'null', '3', '{"locale":"xx","theme":"blue","noteNaming":1,"showNoteNames":"yes","nameEveryPosition":0}'])(
     'ignores unusable data: %s',
     (raw) => expect(parseChoices(raw)).toEqual({}),
   );

@@ -8,6 +8,7 @@ import { VirtualGuitar } from './guitar/VirtualGuitar';
 import { localeNames, locales, messages } from './i18n/messages';
 import { letters, noteNamings } from './music/noteNames';
 import { themes } from './settings/settings';
+import { Switch } from './Switch';
 import { useSettings } from './settings/useSettings';
 import { usePlaying } from './sound/usePlaying';
 
@@ -36,6 +37,7 @@ export function App() {
     ? {
         names: namesFor[settings.noteNaming],
         style: nameStyleFor(pixelsPerMillimetre(view, size)),
+        every: settings.nameEveryPosition,
       }
     : undefined;
 
@@ -45,6 +47,13 @@ export function App() {
         <h1>Fretboard</h1>
         <div className="settings">
           <div className="with-explanation">
+            {settings.showNoteNames && (
+              <Switch
+                label={text.everyNote}
+                on={settings.nameEveryPosition}
+                onChange={(nameEveryPosition) => choose({ nameEveryPosition })}
+              />
+            )}
             <ChoiceGroup
               label={text.noteNames}
               options={[

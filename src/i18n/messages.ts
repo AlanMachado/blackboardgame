@@ -28,6 +28,7 @@ const en = {
   } satisfies Record<RegionId, string>,
   noteNames: 'Note names',
   noNames: 'No names',
+  everyNote: 'All notes',
   solfege: ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Ti'],
   whatIs: (terms: string[]) => `What these mean: ${terms.join(', ')}`,
   terms: {
@@ -89,6 +90,7 @@ const ptBR: Messages = {
   },
   noteNames: 'Nomes das notas',
   noNames: 'Sem nomes',
+  everyNote: 'Todas as notas',
   solfege: ['Dó', 'Ré', 'Mi', 'Fá', 'Sol', 'Lá', 'Si'],
   whatIs: (terms: string[]) => `O que significa: ${terms.join(', ')}`,
   terms: {

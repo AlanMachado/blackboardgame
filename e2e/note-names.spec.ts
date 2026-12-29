@@ -5,6 +5,8 @@ test.use({ locale: 'en-US', viewport: { width: 1440, height: 900 } });
 
 const choose = (page: Page, name: string) => page.getByRole('radio', { name }).check();
 
+const nameEvery = (page: Page) => page.getByRole('switch', { name: 'All notes' });
+
 const names = (page: Page) => page.locator('[data-name-string]');
 
 const nameAt = (page: Page, string: number, fret: number) =>
@@ -13,7 +15,9 @@ const nameAt = (page: Page, string: number, fret: number) =>
 test('Note names can be shown and hidden', async ({ page }) => {
   await page.goto('/');
   await expect(names(page)).toHaveCount(0);
+  await expect(nameEvery(page)).toHaveCount(0);
   await choose(page, 'C D E');
+  await nameEvery(page).check();
   await expect(names(page)).toHaveCount(6 * 23);
   await expect(nameAt(page, 6, 3)).toHaveText('G');
   await expect(nameAt(page, 2, 2)).toHaveText('C#');
@@ -21,9 +25,35 @@ test('Note names can be shown and hidden', async ({ page }) => {
   await expect(names(page)).toHaveCount(0);
 });
 
+test('names only open strings and what is played until the Player asks for all notes', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await ready(page);
+  await choose(page, 'C D E');
+  await expect(nameEvery(page)).not.toBeChecked();
+  await expect(names(page)).toHaveText(['E', 'B', 'G', 'D', 'A', 'E']);
+
+  for (const region of ['Whole guitar', 'Frets 5–9']) {
+    await choose(page, region);
+    await click(page, { string: 3, fret: 7 });
+    await expect(page.locator('.sounded-name')).toHaveText('D');
+    await expect(names(page)).toHaveCount(6);
+  }
+
+  await nameEvery(page).check();
+  await expect(names(page)).toHaveCount(6 * 23);
+  await page.reload();
+  await expect(nameEvery(page)).toBeChecked();
+  await expect(names(page)).toHaveCount(6 * 23);
+  await nameEvery(page).uncheck();
+  await expect(names(page)).toHaveCount(6);
+});
+
 test('letters and solfège work in either language and are remembered', async ({ page }) => {
   await page.goto('/');
   await choose(page, 'Do Re Mi');
+  await nameEvery(page).check();
   await expect(nameAt(page, 5, 3)).toHaveText('Do');
   await choose(page, 'Português');
   await expect(nameAt(page, 5, 3)).toHaveText('Dó');
@@ -45,6 +75,7 @@ for (const [screen, viewport] of Object.entries({
     await page.setViewportSize(viewport);
     await page.goto('/');
     await choose(page, 'Do Re Mi');
+    await nameEvery(page).check();
     for (const region of ['Whole guitar', 'Frets 1–5', 'Frets 5–9', 'Frets 9–12', 'Frets 12–22']) {
       await choose(page, region);
       const drawn = await page.locator('[data-name-string]').evaluateAll((marks) =>
@@ -76,6 +107,11 @@ for (const [screen, viewport] of Object.entries({
           .map((b) => [a, b]),
       );
       expect(collisions, region).toEqual([]);
+    }
+    for (const language of ['English', 'Português']) {
+      await choose(page, language);
+      const header = (await page.locator('header').boundingBox())!;
+      expect(header.height, `the controls fit in one row in ${language}`).toBeLessThan(50);
     }
   });
 }

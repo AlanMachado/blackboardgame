@@ -14,7 +14,7 @@ import {
   type Position,
   type StringNumber,
 } from './geometry';
-import { NoteNames, SoundedName, type NameStyle } from './NoteNames';
+import { EveryName, OpenStringNames, SoundedName, type NameStyle } from './NoteNames';
 import { bodyOutline, headstockOutline, tuningPosts } from './outlines';
 import { pickups } from './regions';
 import { useGestures } from './useGestures';
@@ -198,7 +198,12 @@ function GuitarString({ string }: { string: StringNumber }) {
 export type SoundedPosition = Position & { id: number };
 
 /** Which seven names to use, and how to draw them. Left out while names are hidden. */
-export type ShownNames = { names: readonly string[]; style: NameStyle };
+export type ShownNames = {
+  names: readonly string[];
+  style: NameStyle;
+  /** Whether to name every Position where they fit, or only open strings and what is played. */
+  every: boolean;
+};
 
 function SoundedString({ string, fret }: Position) {
   const ringing = `M${fretX(fret)} ${stringY(string, fretX(fret))} L${saddleX} ${stringY(string, saddleX)}`;
@@ -217,10 +222,10 @@ function SoundedMark({
   const { x, y } = positionCentre(position);
   return (
     <g data-sounded-string={position.string} data-sounded-fret={position.fret}>
-      {shownNames?.style.kind !== 'every' && (
+      {!shownNames?.style.fits && (
         <circle className="sounded-position" cx={x} cy={y} r={4.4} />
       )}
-      {shownNames && <SoundedName position={position} {...shownNames} />}
+      {shownNames && <SoundedName position={position} names={shownNames.names} style={shownNames.style} />}
     </g>
   );
 }
@@ -284,6 +289,7 @@ export function VirtualGuitar({
   changeView,
 }: Props) {
   const svg = useRef<SVGSVGElement>(null);
+  const everyName = shownNames !== undefined && shownNames.every && shownNames.style.fits;
   const gestures = useGestures({ svg, view, changeView, onPlay, onTakeBack });
 
   return (
@@ -294,7 +300,7 @@ export function VirtualGuitar({
       role="img"
       aria-label={description}
       data-zoomed={view.zoom > 1}
-      data-names={shownNames?.style.kind}
+      data-every-name={everyName}
       {...gestures}
     >
       <Drawing />
@@ -302,13 +308,12 @@ export function VirtualGuitar({
       {sounded.map((position) => (
         <SoundedString key={position.id} {...position} />
       ))}
-      {shownNames && (
-        <NoteNames
-          names={shownNames.names}
-          kind={shownNames.style.kind}
-          size={shownNames.style.size}
-        />
-      )}
+      {shownNames &&
+        (everyName ? (
+          <EveryName names={shownNames.names} size={shownNames.style.size} />
+        ) : (
+          <OpenStringNames names={shownNames.names} size={shownNames.style.besideSize} />
+        ))}
       {sounded.map((position) => (
         <SoundedMark key={position.id} position={position} shownNames={shownNames} />
       ))}

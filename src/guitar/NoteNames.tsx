@@ -20,20 +20,24 @@ const largestOnString = 7;
 const smallestOnString = 4.4;
 
 /** How names are drawn at the current size of the guitar on screen. */
-export type NameStyle =
-  | { kind: 'every'; size: number }
-  /** The strings are too close together for names, so only a few are shown, beside the neck. */
-  | { kind: 'few'; size: number };
+export type NameStyle = {
+  /** Whether a name fits on its own string. If not, it is written beside the neck. */
+  fits: boolean;
+  /** Text size in millimetres, on a string and beside the neck. */
+  size: number;
+  besideSize: number;
+};
 
 export function nameStyleFor(pixelsPerMillimetre: number): NameStyle {
-  if (largestOnString * pixelsPerMillimetre < smallestText) {
-    return { kind: 'few', size: 13 / pixelsPerMillimetre };
-  }
   const size = Math.min(
     largestOnString,
     Math.max(smallestOnString, comfortableText / pixelsPerMillimetre),
   );
-  return { kind: 'every', size: Math.round(size * 100) / 100 };
+  return {
+    fits: largestOnString * pixelsPerMillimetre >= smallestText,
+    size: Math.round(size * 100) / 100,
+    besideSize: 13 / pixelsPerMillimetre,
+  };
 }
 
 const characterWidth = (character: string) =>
@@ -70,30 +74,33 @@ function Name({ position, name, size }: NameProps) {
 /** Six names in their own rows, so that a Strum's names never cover each other. */
 const rowY = (string: StringNumber, size: number) => (string - 3.5) * size * 1.25;
 
-type Props = { names: readonly string[]; kind: NameStyle['kind']; size: number };
+type NamesProps = { names: readonly string[]; size: number };
 
-export const NoteNames = memo(function NoteNames({ names, kind, size }: Props) {
-  if (kind === 'few') {
-    return (
-      <g className="string-names" fontSize={size}>
-        {stringNumbers.map((string) => {
-          const { x, y } = tuningPosts[string];
-          return (
-            <text
-              key={string}
-              data-name-string={string}
-              data-name-fret={0}
-              x={x}
-              y={Math.sign(y) * (70 + size / 2)}
-              dy="0.35em"
-            >
-              {noteName(noteAt({ string, fret: 0 }), names)}
-            </text>
-          );
-        })}
-      </g>
-    );
-  }
+/** The names of the open strings, beside the tuner each one ends at. */
+export const OpenStringNames = memo(function OpenStringNames({ names, size }: NamesProps) {
+  return (
+    <g className="string-names" fontSize={size}>
+      {stringNumbers.map((string) => {
+        const { x, y } = tuningPosts[string];
+        return (
+          <text
+            key={string}
+            data-name-string={string}
+            data-name-fret={0}
+            x={x}
+            y={Math.sign(y) * (70 + size / 2)}
+            dy="0.35em"
+          >
+            {noteName(noteAt({ string, fret: 0 }), names)}
+          </text>
+        );
+      })}
+    </g>
+  );
+});
+
+/** The name of every Position. */
+export const EveryName = memo(function EveryName({ names, size }: NamesProps) {
   return (
     <g className="note-names">
       {stringNumbers.flatMap((string) =>
@@ -114,17 +121,18 @@ export const NoteNames = memo(function NoteNames({ names, kind, size }: Props) {
 export function SoundedName({
   position,
   names,
-  style: { kind, size },
+  style: { fits, size: sizeOnString, besideSize },
 }: {
   position: Position;
   names: readonly string[];
   style: NameStyle;
 }) {
+  const size = fits ? sizeOnString : besideSize;
   const name = noteName(noteAt(position), names);
   const centre = positionCentre(position);
   const width = textWidth(name, size) + size * 0.5;
 
-  if (kind === 'few') {
+  if (!fits) {
     const x = centre.x + size * 0.8;
     const y = rowY(position.string, size);
     return (

@@ -18,6 +18,7 @@ export function useSettings() {
     theme: choices.theme ?? (systemIsDark ? 'dark' : 'light'),
     noteNaming: choices.noteNaming ?? 'letters',
     showNoteNames: choices.showNoteNames ?? false,
+    nameEveryPosition: choices.nameEveryPosition ?? false,
   };
 
   useLayoutEffect(() => {
