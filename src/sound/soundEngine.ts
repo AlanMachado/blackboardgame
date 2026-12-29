@@ -74,6 +74,11 @@ export class SoundEngine {
     source.start(start, recording.start);
   }
 
+  /** Silences a string right away. */
+  stop(string: StringNumber): void {
+    this.#silence(string, this.#audio().context.currentTime);
+  }
+
   #silence(string: StringNumber, at: number): void {
     const voice = this.#voices.get(string);
     if (!voice) return;

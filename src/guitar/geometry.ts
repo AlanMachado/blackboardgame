@@ -52,14 +52,29 @@ const playableStart = -24;
 const playableEnd = scaleLength - 14;
 const reachBeyondOuterStrings = 6;
 
-export const playableOutline = (() => {
+/** How far from the strings a Strum may start. */
+const strumStartsWithin = 26;
+
+const outlineAroundStrings = (reach: number) => {
   const edge = (string: StringNumber, x: number) =>
-    stringY(string, x) + Math.sign(string - 3.5) * reachBeyondOuterStrings;
+    stringY(string, x) + Math.sign(string - 3.5) * reach;
   return (
     `M${playableStart} ${edge(1, playableStart)} L${playableEnd} ${edge(1, playableEnd)} ` +
     `V${edge(6, playableEnd)} L${playableStart} ${edge(6, playableStart)} Z`
   );
-})();
+};
+
+const isAroundStrings = ({ x, y }: Point, reach: number) =>
+  x >= playableStart &&
+  x <= playableEnd &&
+  y >= stringY(1, x) - reach &&
+  y <= stringY(6, x) + reach;
+
+export const playableOutline = outlineAroundStrings(reachBeyondOuterStrings);
+export const besideStringsOutline = outlineAroundStrings(strumStartsWithin);
+
+export const isPlayable = (point: Point) => isAroundStrings(point, reachBeyondOuterStrings);
+export const isBesideStrings = (point: Point) => isAroundStrings(point, strumStartsWithin);
 
 /**
  * The Position a Player means by pointing here, taking the nearest string.
@@ -71,15 +86,6 @@ export function positionAt(x: number, y: number): Position {
   );
   if (x <= 0 || x > fretboardEnd) return { string: nearest, fret: 0 };
   return { string: nearest, fret: fretNumbers.find((fret) => x <= fretX(fret)) ?? fretCount };
-}
-
-export function isPlayable({ x, y }: Point): boolean {
-  return (
-    x >= playableStart &&
-    x <= playableEnd &&
-    y >= stringY(1, x) - reachBeyondOuterStrings &&
-    y <= stringY(6, x) + reachBeyondOuterStrings
-  );
 }
 
 /**

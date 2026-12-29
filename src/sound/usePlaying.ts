@@ -49,5 +49,10 @@ export function usePlaying() {
     ]);
   };
 
-  return { soundStatus, sounded, play, retry };
+  const takeBack = ({ string }: Position) => {
+    engine.stop(string);
+    setSounded((current) => current.filter((other) => other.string !== string));
+  };
+
+  return { soundStatus, sounded, play, takeBack, retry };
 }

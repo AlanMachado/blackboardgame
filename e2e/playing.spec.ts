@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { positionCentre, type Position } from '../src/guitar/geometry';
+import { positionCentre } from '../src/guitar/geometry';
+import { above, below, click, drag, dragFingers, pointAt, ready, sounded } from './guitar';
 
 test.use({ locale: 'en-US', viewport: { width: 1440, height: 900 } });
 
@@ -60,32 +61,6 @@ const semitonesFrom = async (page: Page, hertz: number) => {
   return heard === null ? null : Math.round(12 * Math.log2(heard / hertz) * 5) / 5;
 };
 
-async function pointAt(page: Page, { x, y }: { x: number; y: number }) {
-  return page.locator('.playable').evaluate(
-    (element, point) => {
-      const { x, y } = new DOMPoint(point.x, point.y).matrixTransform(
-        (element as SVGPathElement).getScreenCTM()!,
-      );
-      return { x, y };
-    },
-    { x, y },
-  );
-}
-
-async function click(page: Page, position: Position) {
-  const { x, y } = await pointAt(page, positionCentre(position));
-  await page.mouse.click(x, y);
-}
-
-const sounded = (page: Page) =>
-  page
-    .locator('[data-sounded-string]')
-    .evaluateAll((marks) =>
-      marks.map((mark) => `${mark.getAttribute('data-sounded-string')}:${mark.getAttribute('data-sounded-fret')}`),
-    );
-
-const ready = (page: Page) => expect(page.locator('.playable[data-ready=true]')).toBeAttached();
-
 for (const [string, fret, name, hertz] of [
   [6, 0, 'E2', 82.41],
   [5, 3, 'C3', 130.81],
@@ -144,18 +119,6 @@ test('a new Note silences the previous one on its string', async ({ page }) => {
   await click(page, { string: 1, fret: 12 });
   await expect.poll(() => semitonesFrom(page, 659.26)).toBeCloseTo(0, 0);
 });
-
-/** Drags in a single jump by default, as a very fast hand would. */
-async function drag(page: Page, points: { x: number; y: number }[], steps = 1) {
-  const [start, ...rest] = await Promise.all(points.map((point) => pointAt(page, point)));
-  await page.mouse.move(start!.x, start!.y);
-  await page.mouse.down();
-  for (const { x, y } of rest) await page.mouse.move(x, y, { steps });
-  await page.mouse.up();
-}
-
-const above = { x: 560, y: -60 };
-const below = { x: 560, y: 60 };
 
 for (const [speed, steps] of [['fast', 1], ['slow', 40]] as const) {
   test(`a ${speed} drag Strums every string in the order it is crossed`, async ({ page }) => {
@@ -222,16 +185,7 @@ test.describe('on a touch screen', () => {
     test.skip(browserName !== 'chromium', 'Only Chromium lets a test drag a finger.');
     await page.goto('/');
     await ready(page);
-    const start = await pointAt(page, above);
-    const end = await pointAt(page, below);
-    const browser = await page.context().newCDPSession(page);
-    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', points: { x: number; y: number }[]) =>
-      browser.send('Input.dispatchTouchEvent', { type, touchPoints: points });
-    await touch('touchStart', [start]);
-    for (const part of [0.25, 0.5, 0.75, 1]) {
-      await touch('touchMove', [{ x: start.x, y: start.y + (end.y - start.y) * part }]);
-    }
-    await touch('touchEnd', []);
+    await dragFingers(page, [{ from: await pointAt(page, above), to: await pointAt(page, below) }]);
     expect(await sounded(page)).toEqual(['1:0', '2:0', '3:0', '4:0', '5:0', '6:0']);
   });
 });

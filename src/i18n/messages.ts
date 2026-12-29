@@ -12,6 +12,9 @@ const en = {
   soundsLoading: 'Loading the guitar sounds…',
   soundsFailed: 'The guitar sounds did not load. Check your connection and try again.',
   tryAgain: 'Try again',
+  zoomIn: 'Zoom in',
+  zoomOut: 'Zoom out',
+  visiblePart: 'Visible part of the guitar',
 };
 
 export type Messages = typeof en;
@@ -27,6 +30,9 @@ const ptBR: Messages = {
   soundsLoading: 'Carregando os sons da guitarra…',
   soundsFailed: 'Os sons da guitarra não carregaram. Verifique sua conexão e tente de novo.',
   tryAgain: 'Tentar de novo',
+  zoomIn: 'Aproximar',
+  zoomOut: 'Afastar',
+  visiblePart: 'Parte visível da guitarra',
 };
 
 export const messages: Record<Locale, Messages> = { 'pt-BR': ptBR, en };

@@ -1,4 +1,6 @@
+import { memo, useRef } from 'react';
 import {
+  besideStringsOutline,
   betweenFrets,
   fretboardEnd,
   fretboardHalfWidth,
@@ -12,18 +14,9 @@ import {
   type Position,
   type StringNumber,
 } from './geometry';
-import { useStrum } from './useStrum';
-
-const viewBox = '-192 -186 1036 372';
-
-const bodyOutline =
-  'M470 -29 C462 -58 446 -74 418 -88 C398 -99 402 -126 428 -134 C478 -149 520 -122 566 -116 ' +
-  'C622 -109 646 -164 716 -168 C790 -171 830 -104 830 -14 C830 78 796 162 708 168 ' +
-  'C636 173 612 120 552 119 C500 118 456 166 388 152 C348 143 340 108 370 96 C408 82 436 60 442 29 Z';
-
-const headstockOutline =
-  'M4 -21.5 C-10 -22 -14 -38 -30 -39 L-140 -45 C-160 -46 -160 -30 -172 -22 C-184 -13 -178 -2 -168 4 ' +
-  'C-156 12 -160 46 -140 45 L-30 39 C-14 38 -10 22 4 21.5 Z';
+import { bodyOutline, headstockOutline } from './outlines';
+import { useGestures } from './useGestures';
+import { viewBoxOf, type View } from './view';
 
 const pickguardOutline =
   'M480 -36 L640 -44 C660 -46 668 -62 684 -76 C704 -92 742 -84 758 -104 C772 -124 748 -152 716 -152 ' +
@@ -216,25 +209,10 @@ function SoundedMark({ position }: { position: SoundedPosition }) {
   );
 }
 
-type Props = {
-  description: string;
-  sounded: readonly SoundedPosition[];
-  /** Left out while the guitar cannot be played yet. */
-  onPlay?: (position: Position) => void;
-};
-
-/** The whole guitar from the front, headstock on the left (ADR 0002). */
-export function VirtualGuitar({ description, sounded, onPlay }: Props) {
-  const strum = useStrum(onPlay);
-
+/** Everything that never changes, kept apart so that zooming does not redraw it. */
+const Drawing = memo(function Drawing() {
   return (
-    <svg
-      className="virtual-guitar"
-      viewBox={viewBox}
-      role="img"
-      aria-label={description}
-      {...strum}
-    >
+    <>
       <defs>
         <pattern id="tortoiseshell" width="118" height="74" patternUnits="userSpaceOnUse">
           <rect className="shell-base" width="118" height="74" />
@@ -263,14 +241,49 @@ export function VirtualGuitar({ description, sounded, onPlay }: Props) {
       {stringNumbers.map((string) => (
         <GuitarString key={string} string={string} />
       ))}
+    </>
+  );
+});
+
+type Props = {
+  description: string;
+  sounded: readonly SoundedPosition[];
+  /** Left out while the guitar cannot be played yet. */
+  onPlay?: (position: Position) => void;
+  /** The last press turned out to be the start of a pinch. */
+  onTakeBack: (position: Position) => void;
+  view: View;
+  changeView: (change: (view: View) => View) => void;
+};
+
+/** The guitar from the front, headstock on the left (ADR 0002). */
+export function VirtualGuitar({
+  description,
+  sounded,
+  onPlay,
+  onTakeBack,
+  view,
+  changeView,
+}: Props) {
+  const svg = useRef<SVGSVGElement>(null);
+  const gestures = useGestures({ svg, view, changeView, onPlay, onTakeBack });
+
+  return (
+    <svg
+      ref={svg}
+      className="virtual-guitar"
+      viewBox={viewBoxOf(view)}
+      role="img"
+      aria-label={description}
+      data-zoomed={view.zoom > 1}
+      {...gestures}
+    >
+      <Drawing />
       {sounded.map((position) => (
         <SoundedMark key={position.id} position={position} />
       ))}
-      <path
-        className="playable"
-        data-ready={onPlay !== undefined}
-        d={playableOutline}
-      />
+      <path className="beside-strings" d={besideStringsOutline} />
+      <path className="playable" data-ready={onPlay !== undefined} d={playableOutline} />
     </svg>
   );
 }
