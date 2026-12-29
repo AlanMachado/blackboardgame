@@ -1,5 +1,7 @@
 import type { StringNumber } from '../guitar/geometry';
 import type { Note } from '../music/notes';
+import { Pedal, protectSpeakers } from './pedal';
+import type { ControlValues, PresetId } from './presets';
 import { recordingFor, recordings, type RecordingFile } from './recordings';
 
 const urls = import.meta.glob<string>('./recordings/*.mp3', {
@@ -20,7 +22,7 @@ type Voice = { source: AudioBufferSourceNode; volume: GainNode };
 /** Plays Notes on the Virtual Guitar's strings. Each string sounds one Note at a time. */
 export class SoundEngine {
   #context: AudioContext | undefined;
-  #output: GainNode | undefined;
+  #pedal: Pedal | undefined;
   #buffers = new Map<RecordingFile, { buffer: AudioBuffer; start: number }>();
   #voices = new Map<StringNumber, Voice>();
   #lastStart = 0;
@@ -46,6 +48,11 @@ export class SoundEngine {
     if (context.state !== 'running') void context.resume().catch(() => {});
   }
 
+  /** Sends every sound, also those already ringing, through this Preset. */
+  usePreset(id: PresetId, values: ControlValues): void {
+    this.#audio().pedal.use(id, values);
+  }
+
   /** The time on the sound clock, in seconds. */
   now(): number {
     return this.#audio().context.currentTime;
@@ -63,7 +70,7 @@ export class SoundEngine {
    * With `at`, the Note is booked for that time on the sound clock instead of sounding now.
    */
   play(string: StringNumber, note: Note, onEnd: () => void, at?: number): void {
-    const { context, output } = this.#audio();
+    const { context, pedal } = this.#audio();
     const { file, speed } = recordingFor(note);
     const recording = this.#buffers.get(file);
     if (!recording) return;
@@ -77,7 +84,7 @@ export class SoundEngine {
       playbackRate: speed,
     });
     const volume = new GainNode(context);
-    source.connect(volume).connect(output);
+    source.connect(volume).connect(pedal.input);
     const voice = { source, volume };
     this.#voices.set(string, voice);
     source.onended = () => {
@@ -103,13 +110,16 @@ export class SoundEngine {
     voice.source.stop(at + damping * 6);
   }
 
-  #audio(): { context: AudioContext; output: GainNode } {
-    if (!this.#context || !this.#output) {
+  #audio(): { context: AudioContext; pedal: Pedal } {
+    if (!this.#context || !this.#pedal) {
       this.#context = new AudioContext({ latencyHint: 'interactive' });
-      this.#output = new GainNode(this.#context, { gain: masterVolume });
-      this.#output.connect(this.#context.destination);
+      this.#pedal = new Pedal(this.#context);
+      const master = new GainNode(this.#context, { gain: masterVolume });
+      const { input, output } = protectSpeakers(this.#context);
+      this.#pedal.output.connect(master).connect(input);
+      output.connect(this.#context.destination);
     }
-    return { context: this.#context, output: this.#output };
+    return { context: this.#context, pedal: this.#pedal };
   }
 }
 

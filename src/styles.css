@@ -132,6 +132,7 @@ main p {
 }
 
 .stage {
+  position: relative;
   flex: 1;
   align-self: stretch;
   min-height: 0;
@@ -365,6 +366,154 @@ main p {
   inset: 4.75rem max(1.5rem, env(safe-area-inset-right)) auto auto;
 }
 
+/* Over the space below the neck, so opening the Pedal does not move the guitar. */
+.pedal-area {
+  position: absolute;
+  bottom: 0.75rem;
+  left: max(1.5rem, env(safe-area-inset-left));
+  max-width: calc(100% - 2 * max(1.5rem, env(safe-area-inset-left)));
+  text-align: start;
+}
+
+.pedal-area > .panel-button {
+  background: var(--stage);
+}
+
+.pedal {
+  width: min(32rem, 100vw - 3rem);
+  margin-bottom: 0.5rem;
+  padding: 0.75rem 1.25rem 1rem;
+  border: 3px solid #14100f;
+  border-radius: 1.25rem;
+  color: #14100f;
+  --ink: #14100f;
+  --on-ink: #f8efd9;
+}
+
+.pedal-area[data-open='true'] {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+}
+
+.pedal[hidden] {
+  display: none;
+}
+
+.pedal[data-preset='clean'] {
+  background: #dfe5e8;
+}
+
+.pedal[data-preset='overdrive'] {
+  background: #8fc96a;
+}
+
+.pedal p {
+  font-size: 1rem;
+  text-wrap: pretty;
+}
+
+.pedal-presets {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-inline: -0.5rem;
+}
+
+.pedal-presets + p {
+  margin-top: 0.25rem;
+}
+
+.pedal-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  margin-top: 0.75rem;
+}
+
+.control {
+  display: grid;
+  justify-items: center;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.control-knob {
+  position: relative;
+  width: 4rem;
+  height: 4rem;
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: none;
+}
+
+.control-knob:active {
+  cursor: grabbing;
+}
+
+.control-knob input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.control-knob svg {
+  display: block;
+}
+
+.control-knob:has(input:focus-visible) {
+  outline: 3px solid #14100f;
+  outline-offset: 2px;
+}
+
+.control-tick {
+  stroke: #14100f;
+  stroke-width: 1.6;
+}
+
+.control-edge {
+  fill: #14100f;
+}
+
+.control-top {
+  fill: #f8efd9;
+}
+
+.control-pointer {
+  stroke: #ffb21a;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.reset {
+  min-height: 2.75rem;
+  margin-inline-start: auto;
+  padding: 0 0.9rem;
+  border: 2px solid currentColor;
+  border-radius: 0.5rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.reset:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.reset:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 2px;
+}
+
 /* Over the space above the neck, so the guitar does not move when a chord is chosen. */
 .pattern-controls {
   position: absolute;
@@ -579,6 +728,34 @@ main p {
 
   .pattern-controls {
     top: 0.25rem;
+  }
+
+  .pedal-area {
+    bottom: 0.25rem;
+  }
+
+  .pedal {
+    margin-bottom: 0.25rem;
+    padding: 0.25rem 1rem 0.5rem;
+  }
+
+  .pedal p {
+    font-size: 0.875rem;
+    line-height: 1.25;
+  }
+
+  .pedal-controls {
+    margin-top: 0.25rem;
+  }
+
+  .control {
+    font-size: 0.875rem;
+    line-height: 1.2;
+  }
+
+  .control-knob {
+    width: 3rem;
+    height: 3rem;
   }
 
   .pattern-controls > .start-pattern {

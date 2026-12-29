@@ -1,5 +1,6 @@
 import type { RegionId } from '../guitar/regions';
 import type { ChordKind } from '../music/chords';
+import type { ControlId, PresetId } from '../sound/presets';
 import type { PatternId, PickingFinger, Speed } from '../music/patterns';
 import type { ScaleKind } from '../music/scales';
 
@@ -33,6 +34,29 @@ const en = {
   noNames: 'No names',
   everyNote: 'All notes',
   settings: 'Settings',
+  pedal: 'Pedal',
+  pedalTitle: (preset: string) => `Pedal: ${preset}`,
+  pedalMeaning: 'A box between the guitar and the speaker that changes the sound.',
+  preset: 'Pedal sound',
+  resetPreset: 'Reset',
+  presets: {
+    clean: {
+      name: 'Clean',
+      meaning: 'The natural sound of the strings, with no effect.',
+    },
+    overdrive: {
+      name: 'Overdrive',
+      meaning: 'A warm, slightly rough sound, like a small amplifier turned up. Common in blues and rock.',
+    },
+  } satisfies Record<PresetId, { name: string; meaning: string }>,
+  controls: {
+    bass: { name: 'Bass', meaning: 'How strong the low, deep part of the sound is.' },
+    middle: { name: 'Middle', meaning: 'How strong the part between bass and treble is.' },
+    treble: { name: 'Treble', meaning: 'How strong the high, bright part of the sound is.' },
+    drive: { name: 'Drive', meaning: 'How rough the sound gets. More drive also makes Notes last longer.' },
+    tone: { name: 'Tone', meaning: 'Left is darker and softer, right is brighter and sharper.' },
+    volume: { name: 'Volume', meaning: 'How loud the sound leaves the pedal.' },
+  } satisfies Record<ControlId, { name: string; meaning: string }>,
   pattern: 'Fingerpicking',
   startPattern: 'Play pattern',
   stopPattern: 'Stop',
@@ -163,6 +187,30 @@ const ptBR: Messages = {
   noNames: 'Sem nomes',
   everyNote: 'Todas as notas',
   settings: 'Ajustes',
+  pedal: 'Pedal',
+  pedalTitle: (preset: string) => `Pedal: ${preset}`,
+  pedalMeaning: 'Uma caixa entre a guitarra e o alto-falante que muda o som.',
+  preset: 'Som do pedal',
+  resetPreset: 'Restaurar',
+  presets: {
+    clean: {
+      name: 'Limpo',
+      meaning: 'O som natural das cordas, sem efeito.',
+    },
+    overdrive: {
+      name: 'Overdrive',
+      meaning:
+        'Um som quente e um pouco áspero, como o de um amplificador pequeno no volume alto. Comum no blues e no rock.',
+    },
+  },
+  controls: {
+    bass: { name: 'Graves', meaning: 'A força da parte mais grossa e profunda do som.' },
+    middle: { name: 'Médios', meaning: 'A força da parte entre os graves e os agudos.' },
+    treble: { name: 'Agudos', meaning: 'A força da parte mais fina e brilhante do som.' },
+    drive: { name: 'Drive', meaning: 'O quanto o som fica áspero. Com mais drive, as notas também duram mais.' },
+    tone: { name: 'Tom', meaning: 'Para a esquerda, mais escuro e macio. Para a direita, mais brilhante e cortante.' },
+    volume: { name: 'Volume', meaning: 'O quanto o som sai forte do pedal.' },
+  },
   pattern: 'Dedilhado',
   startPattern: 'Tocar dedilhado',
   stopPattern: 'Parar',

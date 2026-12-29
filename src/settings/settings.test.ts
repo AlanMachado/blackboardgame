@@ -4,13 +4,14 @@ import { defaultLocale, parseChoices } from './settings';
 describe('saved choices', () => {
   it('keeps valid choices', () => {
     expect(parseChoices(
-        '{"locale":"pt-BR","theme":"dark","noteNaming":"solfege","showNoteNames":true,"nameEveryPosition":true}',
+        '{"locale":"pt-BR","theme":"dark","noteNaming":"solfege","showNoteNames":true,"nameEveryPosition":true,"adjustments":{"overdrive":{"drive":0.8}}}',
       )).toEqual({
       locale: 'pt-BR',
       theme: 'dark',
       noteNaming: 'solfege',
       showNoteNames: true,
       nameEveryPosition: true,
+      adjustments: { overdrive: { drive: 0.8 } },
     });
   });
 

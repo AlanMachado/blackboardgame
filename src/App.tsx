@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ChoiceGroup } from './ChoiceGroup';
 import { ChordPicker } from './ChordPicker';
 import { Explanation } from './Explanation';
@@ -15,11 +15,13 @@ import type { Scale } from './music/scales';
 import type { PatternId, Speed } from './music/patterns';
 import { Panel } from './Panel';
 import { PatternControls } from './PatternControls';
+import { PedalPanel } from './PedalPanel';
 import { ScalePicker } from './ScalePicker';
 import { themes } from './settings/settings';
 import { Switch } from './Switch';
 import { useMediaQuery } from './useMediaQuery';
 import { useSettings } from './settings/useSettings';
+import { valuesOf, type PresetId } from './sound/presets';
 import { usePattern } from './sound/usePattern';
 import { usePlaying } from './sound/usePlaying';
 
@@ -44,7 +46,14 @@ export function App() {
   const [chord, setChord] = useState<OpenChord>();
   const small = useMediaQuery('(max-width: 70rem), (max-height: 30rem)');
   const { stage, size } = useStageSize();
-  const { soundStatus, sounded, play, schedule, takeBack, silence, retry, clock } = usePlaying();
+  const playing = usePlaying();
+  const { soundStatus, sounded, play, schedule, takeBack, silence, retry } = playing;
+  const { clock, applyPreset } = playing;
+  const [preset, setPreset] = useState<PresetId>('clean');
+  useEffect(
+    () => applyPreset(preset, valuesOf(preset, settings.adjustments)),
+    [applyPreset, preset, settings.adjustments],
+  );
   const [patternId, setPatternId] = useState<PatternId>('rising');
   const [speed, setSpeed] = useState<Speed>('normal');
   const pattern = usePattern({ id: patternId, chord, speed, clock, schedule, silence });
@@ -147,7 +156,11 @@ export function App() {
                 )
               }
             />
-            <Explanation text={text} terms={['note', 'sharp', 'noteNaming']} opens="below" />
+            <Explanation
+              text={text}
+              entries={[text.terms.note, text.terms.sharp, text.terms.noteNaming]}
+              opens="below"
+            />
           </div>
           <Panel label={text.settings}>{preferences}</Panel>
         </div>
@@ -174,6 +187,15 @@ export function App() {
             onTakeBack={takeBack}
             view={view}
             changeView={changeView}
+          />
+          <PedalPanel
+            text={text}
+            active={preset}
+            onActivate={setPreset}
+            adjustments={settings.adjustments}
+            onAdjust={(id, values) =>
+              choose({ adjustments: { ...settings.adjustments, [id]: values } })
+            }
           />
         </div>
         {chord && (
