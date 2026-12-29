@@ -77,7 +77,7 @@ for (const [string, fret, name, hertz] of [
 
     await click(page, { string, fret });
 
-    expect(await sounded(page)).toEqual([`${string}:${fret}`]);
+    await expect.poll(() => sounded(page)).toEqual([`${string}:${fret}`]);
     await expect.poll(() => semitonesFrom(page, hertz)).toBeCloseTo(0, 0);
   });
 }
@@ -90,14 +90,14 @@ test('a new Note replaces the one on the same string, and other strings keep rin
   await click(page, { string: 6, fret: 3 });
   await click(page, { string: 1, fret: 0 });
   await click(page, { string: 6, fret: 5 });
-  expect((await sounded(page)).sort()).toEqual(['1:0', '6:5']);
+  await expect.poll(async () => (await sounded(page)).sort()).toEqual(['1:0', '6:5']);
 });
 
 test('the mark goes away when the Note has rung out', async ({ page }) => {
   await page.goto('/');
   await ready(page);
   await click(page, { string: 1, fret: 22 });
-  expect(await sounded(page)).toEqual(['1:22']);
+  await expect.poll(() => sounded(page)).toEqual(['1:22']);
   await expect.poll(() => sounded(page), { timeout: 8000 }).toEqual([]);
 });
 
@@ -106,7 +106,7 @@ test('clicking a string over the body plays it open', async ({ page }) => {
   await ready(page);
   const { x, y } = await pointAt(page, { x: 560, y: -4.5 });
   await page.mouse.click(x, y);
-  expect(await sounded(page)).toEqual(['3:0']);
+  await expect.poll(() => sounded(page)).toEqual(['3:0']);
 });
 
 test('a new Note silences the previous one on its string', async ({ page }) => {
@@ -125,9 +125,9 @@ for (const [speed, steps] of [['fast', 1], ['slow', 40]] as const) {
     await page.goto('/');
     await ready(page);
     await drag(page, [above, below], steps);
-    expect(await sounded(page)).toEqual(['1:0', '2:0', '3:0', '4:0', '5:0', '6:0']);
+    await expect.poll(() => sounded(page)).toEqual(['1:0', '2:0', '3:0', '4:0', '5:0', '6:0']);
     await drag(page, [below, above], steps);
-    expect(await sounded(page)).toEqual(['6:0', '5:0', '4:0', '3:0', '2:0', '1:0']);
+    await expect.poll(() => sounded(page)).toEqual(['6:0', '5:0', '4:0', '3:0', '2:0', '1:0']);
   });
 }
 
@@ -136,7 +136,7 @@ test('dragging over the Fretboard uses the fret under the pointer', async ({ pag
   await ready(page);
   const { x } = positionCentre({ string: 1, fret: 5 });
   await drag(page, [{ x, y: -40 }, { x, y: 40 }]);
-  expect(await sounded(page)).toEqual(['1:5', '2:5', '3:5', '4:5', '5:5', '6:5']);
+  await expect.poll(() => sounded(page)).toEqual(['1:5', '2:5', '3:5', '4:5', '5:5', '6:5']);
 });
 
 test('a press sounds its string once, even if the hand moves a little', async ({ page }) => {
@@ -152,7 +152,7 @@ test('a press sounds its string once, even if the hand moves a little', async ({
   await ready(page);
   const { x, y } = positionCentre({ string: 3, fret: 2 });
   await drag(page, [{ x, y: y - 2 }, { x, y: y + 2 }]);
-  expect(await sounded(page)).toEqual(['3:2']);
+  await expect.poll(() => sounded(page)).toEqual(['3:2']);
   expect(await page.evaluate(() => (window as unknown as { starts: number[] }).starts.length)).toBe(1);
 });
 
@@ -165,7 +165,7 @@ test('moving without pressing sounds nothing', async ({ page }) => {
   await page.mouse.move(x, y);
   const end = await pointAt(page, { x: 300, y: 40 });
   await page.mouse.move(end.x, end.y, { steps: 5 });
-  expect(await sounded(page)).toEqual(before);
+  await expect.poll(() => sounded(page)).toEqual(before);
 });
 
 test.describe('on a touch screen', () => {
@@ -177,7 +177,7 @@ test.describe('on a touch screen', () => {
     await ready(page);
     const { x, y } = await pointAt(page, positionCentre({ string: 3, fret: 2 }));
     await page.touchscreen.tap(x, y);
-    expect(await sounded(page)).toEqual(['3:2']);
+    await expect.poll(() => sounded(page)).toEqual(['3:2']);
     await expect.poll(() => semitonesFrom(page, 220)).toBeCloseTo(0, 0);
   });
 
@@ -186,7 +186,7 @@ test.describe('on a touch screen', () => {
     await page.goto('/');
     await ready(page);
     await dragFingers(page, [{ from: await pointAt(page, above), to: await pointAt(page, below) }]);
-    expect(await sounded(page)).toEqual(['1:0', '2:0', '3:0', '4:0', '5:0', '6:0']);
+    await expect.poll(() => sounded(page)).toEqual(['1:0', '2:0', '3:0', '4:0', '5:0', '6:0']);
   });
 });
 
@@ -200,7 +200,7 @@ test('says that sounds are loading, and only then lets the Player play', async (
   await page.goto('/');
   await expect(page.getByRole('status')).toHaveText('Loading the guitar sounds…');
   await click(page, { string: 1, fret: 5 });
-  expect(await sounded(page)).toEqual([]);
+  await expect.poll(() => sounded(page)).toEqual([]);
 
   release();
   await ready(page);
@@ -224,5 +224,5 @@ test('explains a failed load and recovers when the Player tries again', async ({
 
   await ready(page);
   await click(page, { string: 3, fret: 0 });
-  expect(await sounded(page)).toEqual(['3:0']);
+  await expect.poll(() => sounded(page)).toEqual(['3:0']);
 });

@@ -1,11 +1,15 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { ChoiceGroup } from './ChoiceGroup';
+import { ChordPicker } from './ChordPicker';
 import { Explanation } from './Explanation';
+import type { Position } from './guitar/geometry';
 import { nameStyleFor } from './guitar/NoteNames';
+import { openChordView } from './guitar/regions';
 import { frame, pixelsPerMillimetre, wholeGuitar } from './guitar/view';
 import { ViewControls } from './guitar/ViewControls';
 import { VirtualGuitar } from './guitar/VirtualGuitar';
 import { localeNames, locales, messages } from './i18n/messages';
+import { heldPosition, type OpenChord } from './music/chords';
 import { letters, noteNamings } from './music/noteNames';
 import type { Scale } from './music/scales';
 import { Panel } from './Panel';
@@ -34,11 +38,10 @@ export function App() {
   const { settings, choose } = useSettings();
   const [view, changeView] = useState(wholeGuitar);
   const [scale, setScale] = useState<Scale>();
-  // The header keeps to one row by moving what is changed least behind a button.
-  const compact = useMediaQuery('(max-width: 84rem), (max-height: 30rem)');
+  const [chord, setChord] = useState<OpenChord>();
   const small = useMediaQuery('(max-width: 70rem), (max-height: 30rem)');
   const { stage, size } = useStageSize();
-  const { soundStatus, sounded, play, takeBack, retry } = usePlaying();
+  const { soundStatus, sounded, play, takeBack, silence, retry } = usePlaying();
   const text = messages[settings.locale];
   const namesFor = { letters, solfege: text.solfege };
   const shownNames = settings.showNoteNames
@@ -48,6 +51,19 @@ export function App() {
         every: settings.nameEveryPosition,
       }
     : undefined;
+
+  const holdChord = (next: OpenChord | undefined) => {
+    if (next === chord) return;
+    // Lifting the fingers stops the strings, so nothing from the last shape keeps ringing.
+    silence();
+    setChord(next);
+  };
+
+  /** With a chord held, a string sounds its part of the chord wherever it is played. */
+  const playHeld = (position: Position) => {
+    const held = chord ? heldPosition(chord, position.string) : position;
+    if (held) play(held);
+  };
 
   const everyNote = settings.showNoteNames && (
     <Switch
@@ -87,7 +103,22 @@ export function App() {
           text={text}
           names={namesFor[settings.noteNaming]}
           scale={scale}
-          onChange={setScale}
+          onChange={(next) => {
+            setScale(next);
+            if (next) holdChord(undefined);
+          }}
+        />
+        <ChordPicker
+          text={text}
+          names={namesFor[settings.noteNaming]}
+          chord={chord}
+          onChange={(next) => {
+            holdChord(next);
+            if (!next) return;
+            setScale(undefined);
+            // From far away the finger numbers are too small to read.
+            changeView((current) => (current === wholeGuitar ? openChordView : current));
+          }}
         />
         <div className="settings">
           <div className="with-explanation">
@@ -112,7 +143,7 @@ export function App() {
             />
             <Explanation text={text} terms={['note', 'sharp', 'noteNaming']} opens="below" />
           </div>
-          {compact ? <Panel label={text.settings}>{preferences}</Panel> : preferences}
+          <Panel label={text.settings}>{preferences}</Panel>
         </div>
       </header>
       <main>
@@ -122,7 +153,8 @@ export function App() {
             sounded={sounded}
             shownNames={shownNames}
             scale={scale}
-            onPlay={soundStatus === 'ready' ? play : undefined}
+            chord={chord}
+            onPlay={soundStatus === 'ready' ? playHeld : undefined}
             onTakeBack={takeBack}
             view={view}
             changeView={changeView}

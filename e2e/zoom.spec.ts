@@ -54,7 +54,7 @@ for (const [screen, viewport] of [
       const middle = positionCentre({ string: 3, fret });
       await wheelAt(page, middle, turns);
       for (const string of [2, 3, 4] as const) await click(page, { string, fret });
-      expect((await sounded(page)).sort()).toEqual([`2:${fret}`, `3:${fret}`, `4:${fret}`]);
+      await expect.poll(async () => (await sounded(page)).sort()).toEqual([`2:${fret}`, `3:${fret}`, `4:${fret}`]);
       await wheelAt(page, middle, -14);
       await expect.poll(() => zoom(page)).toBe(1);
     }
@@ -73,10 +73,10 @@ test('while zoomed, dragging the body moves the view and dragging the strings St
   const moved = await visiblePart(page);
   expect(moved.x - start.x).toBeCloseTo(40, 0);
   expect(moved.y - start.y).toBeCloseTo(20, 0);
-  expect(await sounded(page)).toEqual([]);
+  await expect.poll(() => sounded(page)).toEqual([]);
 
   await drag(page, [{ x: 560, y: 45 }, { x: 560, y: -45 }]);
-  expect(await sounded(page)).toEqual(['6:0', '5:0', '4:0', '3:0', '2:0', '1:0']);
+  await expect.poll(() => sounded(page)).toEqual(['6:0', '5:0', '4:0', '3:0', '2:0', '1:0']);
   expect(await visiblePart(page)).toEqual(moved);
 });
 
@@ -85,7 +85,7 @@ test('moving the view across the strings does not sound them', async ({ page }) 
   await ready(page);
   await wheelAt(page, { x: 600, y: 0 }, 3);
   await drag(page, [{ x: 600, y: 60 }, { x: 600, y: -60 }], 6);
-  expect(await sounded(page)).toEqual([]);
+  await expect.poll(() => sounded(page)).toEqual([]);
 });
 
 test('the guitar cannot be moved off screen', async ({ page }) => {
@@ -170,7 +170,7 @@ for (const [screen, viewport] of [
       ]);
       await expect.poll(() => zoom(page)).toBeCloseTo(3, 1);
       expectNear(await pointAt(page, middle), { x, y }, 3);
-      expect(await sounded(page)).toEqual([]);
+      await expect.poll(() => sounded(page)).toEqual([]);
     });
 
     test('two fingers move the view, and one finger plays', async ({ page }) => {
@@ -189,11 +189,11 @@ for (const [screen, viewport] of [
       const after = await visiblePart(page);
       expect(after.x).toBeGreaterThan(before.x + 20);
       expect(after.width).toBeCloseTo(before.width);
-      expect(await sounded(page)).toEqual([]);
+      await expect.poll(() => sounded(page)).toEqual([]);
 
       const target = await pointAt(page, positionCentre({ string: 4, fret: 9 }));
       await page.touchscreen.tap(target.x, target.y);
-      expect(await sounded(page)).toEqual(['4:9']);
+      await expect.poll(() => sounded(page)).toEqual(['4:9']);
     });
   });
 }

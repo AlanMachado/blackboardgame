@@ -634,7 +634,7 @@ main p {
 
 /* The dots would show around the names as smudges. */
 [data-every-name='true'] .inlay,
-[data-scale='true'] .inlay {
+[data-marked='true'] .inlay {
   opacity: 0.2;
 }
 
@@ -726,7 +726,7 @@ main p {
   paint-order: stroke;
 }
 
-.note-names[data-beside-scale='true'] {
+.note-names[data-beside-marks='true'] {
   opacity: 0.6;
 }
 
@@ -748,6 +748,48 @@ main p {
 
 .scale-marks text {
   fill: #14100f;
+}
+
+.chord-marks {
+  fill: #14100f;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.chord-marks rect {
+  fill: #9bdcf0;
+  stroke: #14100f;
+  stroke-width: 0.8;
+}
+
+.chord-marks .root rect {
+  fill: #ff8b78;
+}
+
+.chord-marks .open rect {
+  fill: var(--lacquer);
+  stroke: var(--ivory);
+  stroke-width: 1.2;
+}
+
+.chord-marks .open.root rect {
+  stroke: #ff8b78;
+}
+
+.chord-marks .ringing {
+  fill: #14100f;
+}
+
+.chord-marks .ringing rect {
+  fill: #ffb21a;
+  stroke: #14100f;
+}
+
+.chord-marks .unused {
+  fill: none;
+  stroke: #14100f;
+  stroke-width: 1.8;
+  stroke-linecap: round;
 }
 
 .string-names {

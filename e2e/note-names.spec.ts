@@ -55,7 +55,7 @@ test('letters and solfège work in either language and are remembered', async ({
   await choose(page, 'Do Re Mi');
   await nameEvery(page).check();
   await expect(nameAt(page, 5, 3)).toHaveText('Do');
-  await choose(page, 'Português');
+  await chooseSetting(page, 'Português');
   await expect(nameAt(page, 5, 3)).toHaveText('Dó');
   await page.reload();
   await expect(page.getByRole('radio', { name: 'Dó Ré Mi' })).toBeChecked();
@@ -123,7 +123,7 @@ test('a sounded Position shows its name, also when only a few names fit', async 
   await choose(page, 'C D E');
   await expect(names(page)).toHaveText(['E', 'B', 'G', 'D', 'A', 'E']);
   await click(page, { string: 5, fret: 4 });
-  expect(await sounded(page)).toEqual(['5:4']);
+  await expect.poll(() => sounded(page)).toEqual(['5:4']);
   await expect(page.locator('.sounded-name')).toHaveText('C#');
 });
 
@@ -136,7 +136,7 @@ test('explains terms in the chosen language, and stays out of the way', async ({
   await page.keyboard.press('Escape');
   await expect(meaning).toBeHidden();
 
-  await choose(page, 'Português');
+  await chooseSetting(page, 'Português');
   await page.getByRole('button', { name: /O que significa: Nota/ }).click();
   await expect(page.getByText('Uma casa mais agudo que a nota de mesmo nome.')).toBeVisible();
   await page.mouse.click(700, 700);
