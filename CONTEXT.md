@@ -50,6 +50,10 @@ _Avoid_: Notation
 A named interval pattern applied to a root, shown as every matching Position on the Fretboard.
 _Avoid_: Mode, key
 
+**Root**:
+The Note name a Scale or chord is built from, coloured differently from its other Notes.
+_Avoid_: Tonic, key note
+
 **Open Chord**:
 A major or minor chord shape that includes at least one open string.
 _Avoid_: Basic chord
