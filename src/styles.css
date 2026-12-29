@@ -404,6 +404,18 @@ main p {
   background: #dfe5e8;
 }
 
+.pedal[data-preset='crunch'] {
+  background: #f2b06a;
+}
+
+.pedal[data-preset='distortion'] {
+  background: #f58a78;
+}
+
+.pedal[data-preset='fuzz'] {
+  background: #c9a6e6;
+}
+
 .pedal[data-preset='overdrive'] {
   background: #8fc96a;
 }
@@ -411,6 +423,10 @@ main p {
 .pedal p {
   font-size: 1rem;
   text-wrap: pretty;
+}
+
+.pedal-presets .choice-group {
+  flex-wrap: wrap;
 }
 
 .pedal-presets {

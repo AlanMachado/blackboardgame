@@ -1,7 +1,10 @@
 /** Every control is stored from 0 to 1, and these are its original settings. */
 export const presets = {
   clean: { bass: 0.5, middle: 0.5, treble: 0.5, volume: 0.5 },
+  crunch: { drive: 0.5, bass: 0.5, treble: 0.5, volume: 0.5 },
   overdrive: { drive: 0.5, tone: 0.5, volume: 0.5 },
+  distortion: { drive: 0.5, middle: 0.5, tone: 0.5, volume: 0.5 },
+  fuzz: { drive: 0.5, tone: 0.5, volume: 0.5 },
 } as const satisfies Record<string, Readonly<Record<string, number>> & { volume: number }>;
 
 export type PresetId = keyof typeof presets;

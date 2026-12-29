@@ -12,6 +12,9 @@ type Effect = {
 const smoothing = 0.015;
 const fade = 0.012;
 
+/** A Preset's nodes take a moment to give out sound, so fading to it sooner would click. */
+const wakingUp = 0.02;
+
 /** After this many seconds a faded Preset is silent, and can stop using the processor. */
 const fadedAfter = 0.15;
 
@@ -34,6 +37,35 @@ const between = (low: number, high: number, value: number) => low * (high / low)
 
 const overdriveReach = 60;
 
+/** More drive also means louder. This keeps a Preset close to Clean, by the decibels measured. */
+const evenLoudness = (drive: number, atLeast: number, more: number) =>
+  10 ** (-(atLeast + more * (1 - (1 - drive) ** 2)) / 20);
+
+/** Beyond this level the curves below are flat, and the clipper holds their last value. */
+const clipReach = 8;
+
+/** Bends the wave from the very start, but slowly, so soft picking stays almost clean. */
+const breakUp = (level: number) => level / (1 + Math.abs(level) ** 1.6) ** (1 / 1.6);
+
+/** Cuts the peaks off abruptly, which sounds sharp and aggressive. */
+const clipHard = (level: number) => level / (1 + Math.abs(level) ** 6) ** (1 / 6);
+
+/** Uneven, with some of the wave folded over, which adds a buzzing octave above the Note. */
+const square = (level: number) =>
+  Math.tanh(level * 1.6 + 0.35) - Math.tanh(0.35) + 0.3 * Math.tanh(Math.abs(level));
+
+function clipper(context: BaseAudioContext, shape: (level: number) => number) {
+  const input = new GainNode(context);
+  const clip = new WaveShaperNode(context, {
+    curve: curveOf(shape, clipReach),
+    oversample: '4x',
+  });
+  // An uneven curve pushes the wave off centre, which would thump when the sound starts or stops.
+  const output = new BiquadFilterNode(context, { type: 'highpass', frequency: 25 });
+  connectInOrder(input, clip, output);
+  return { input, output };
+}
+
 const effects: Record<PresetId, (context: BaseAudioContext) => Effect> = {
   clean: (context) => {
     const bass = new BiquadFilterNode(context, { type: 'lowshelf', frequency: 220 });
@@ -47,6 +79,27 @@ const effects: Record<PresetId, (context: BaseAudioContext) => Effect> = {
         turn(bass.gain, decibels(values.bass!));
         turn(middle.gain, decibels(values.middle!));
         turn(treble.gain, decibels(values.treble!));
+      },
+    };
+  },
+
+  crunch: (context) => {
+    const tighten = new BiquadFilterNode(context, { type: 'highpass', frequency: 70, Q: 0.5 });
+    const { input: drive, output: clipped } = clipper(context, breakUp);
+    const bass = new BiquadFilterNode(context, { type: 'lowshelf', frequency: 220 });
+    const treble = new BiquadFilterNode(context, { type: 'highshelf', frequency: 2000 });
+    const speaker = new BiquadFilterNode(context, { type: 'lowpass', frequency: 6500, Q: 0.6 });
+    const level = new GainNode(context);
+    connectInOrder(tighten, drive);
+    connectInOrder(clipped, bass, treble, speaker, level);
+    return {
+      input: tighten,
+      output: level,
+      set: (values, turn) => {
+        turn(drive.gain, between(1.5, 14, values.drive!) / clipReach);
+        turn(bass.gain, decibels(values.bass!));
+        turn(treble.gain, decibels(values.treble!) + 3);
+        turn(level.gain, evenLoudness(values.drive!, 2.2, 12.3));
       },
     };
   },
@@ -74,9 +127,49 @@ const effects: Record<PresetId, (context: BaseAudioContext) => Effect> = {
         const amount = between(2, 50, values.drive!);
         turn(drive.gain, amount / overdriveReach);
         turn(tone.frequency, between(900, 7000, values.tone!));
-        // More drive also means louder, so this keeps the loudness close to that of Clean.
-        const tooLoud = 4.5 + 11 * (1 - (1 - values.drive!) ** 2);
-        turn(level.gain, 10 ** (-tooLoud / 20));
+        turn(level.gain, evenLoudness(values.drive!, 4.5, 11));
+      },
+    };
+  },
+
+  distortion: (context) => {
+    // Cutting the bass before so much gain is what makes it tight instead of woolly.
+    const tighten = new BiquadFilterNode(context, { type: 'highpass', frequency: 220, Q: 0.6 });
+    const { input: drive, output: clipped } = clipper(context, clipHard);
+    const bass = new BiquadFilterNode(context, { type: 'lowshelf', frequency: 160, gain: 7 });
+    const middle = new BiquadFilterNode(context, { type: 'peaking', frequency: 600, Q: 0.9 });
+    const tone = new BiquadFilterNode(context, { type: 'lowpass', Q: 0.7 });
+    const level = new GainNode(context);
+    connectInOrder(tighten, drive);
+    connectInOrder(clipped, bass, middle, tone, level);
+    return {
+      input: tighten,
+      output: level,
+      set: (values, turn) => {
+        turn(drive.gain, between(12, 260, values.drive!) / clipReach);
+        // Scooped at the original setting, the way modern rock distortion sounds.
+        turn(middle.gain, decibels(values.middle!) - 6);
+        turn(tone.frequency, between(1800, 9500, values.tone!));
+        turn(level.gain, evenLoudness(values.drive!, 14.4, 3));
+      },
+    };
+  },
+
+  fuzz: (context) => {
+    // The opposite of Distortion: all the bass goes in, and the wave comes out almost square.
+    const thicken = new BiquadFilterNode(context, { type: 'lowshelf', frequency: 250, gain: 8 });
+    const { input: drive, output: clipped } = clipper(context, square);
+    const tone = new BiquadFilterNode(context, { type: 'lowpass', Q: 1.1 });
+    const level = new GainNode(context);
+    connectInOrder(thicken, drive);
+    connectInOrder(clipped, tone, level);
+    return {
+      input: thicken,
+      output: level,
+      set: (values, turn) => {
+        turn(drive.gain, between(8, 300, values.drive!) / clipReach);
+        turn(tone.frequency, between(600, 6000, values.tone!));
+        turn(level.gain, evenLoudness(values.drive!, 15.7, 3));
       },
     };
   },
@@ -115,14 +208,20 @@ export class Pedal {
     const isFirst = this.#active === undefined;
     const previous = this.#active && this.#loaded.get(this.#active);
     this.#active = id;
+    const fadeAt = now + (preset.resting ? wakingUp : 0);
     if (preset.resting) {
       this.input.connect(preset.input);
       preset.resting = false;
     }
+    // A fade that has not begun yet belongs to a change the Player has already moved on from.
+    const fadeTo = (gate: GainNode, value: number) => {
+      gate.gain.cancelScheduledValues(now);
+      gate.gain.setTargetAtTime(value, fadeAt, fade);
+    };
     if (isFirst) preset.gate.gain.value = 1;
-    else preset.gate.gain.setTargetAtTime(1, now, fade);
+    else fadeTo(preset.gate, 1);
     if (previous) {
-      previous.gate.gain.setTargetAtTime(0, now, fade);
+      fadeTo(previous.gate, 0);
       setTimeout(() => this.#rest(previous), fadedAfter * 1000);
     }
   }
