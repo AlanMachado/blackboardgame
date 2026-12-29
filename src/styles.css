@@ -135,6 +135,11 @@ main p {
   width: 100%;
   min-height: 0;
   aspect-ratio: 1036 / 372;
+  /* Dragging Strums instead of scrolling or selecting. */
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* Loading is brief, so it is laid over the stage and the guitar does not move when it ends. */
@@ -321,8 +326,6 @@ main p {
 .playable {
   fill: transparent;
   cursor: progress;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
 }
 
 .playable[data-ready='true'] {

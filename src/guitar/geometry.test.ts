@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  crossedPositions,
   fretboardEnd,
   fretboardHalfWidth,
   fretNumbers,
@@ -49,5 +50,36 @@ describe('pointing at the Virtual Guitar', () => {
   it('takes the nearest string just outside the outer ones', () => {
     expect(positionAt(10, stringY(1, 10) - 5)).toEqual({ string: 1, fret: 1 });
     expect(positionAt(10, stringY(6, 10) + 5)).toEqual({ string: 6, fret: 1 });
+  });
+});
+
+describe('moving across the strings', () => {
+  const strings = (positions: { string: number }[]) => positions.map(({ string }) => string);
+
+  it('crosses all six in order, in either direction, however far apart the points are', () => {
+    expect(strings(crossedPositions({ x: 560, y: -100 }, { x: 560, y: 100 }))).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(strings(crossedPositions({ x: 560, y: 100 }, { x: 560, y: -100 }))).toEqual([6, 5, 4, 3, 2, 1]);
+  });
+
+  it('uses the fret at each crossing', () => {
+    const crossed = crossedPositions({ x: 0, y: -26 }, { x: 260, y: 26 });
+    expect(strings(crossed)).toEqual([1, 2, 3, 4, 5, 6]);
+    const frets = crossed.map(({ fret }) => fret);
+    expect(frets).toEqual([...frets].sort((a, b) => a - b));
+    expect(new Set(frets).size).toBeGreaterThan(3);
+  });
+
+  it('crosses a string once when the drag pauses exactly on it', () => {
+    const onString = { x: 560, y: stringY(3, 560) };
+    const down = [
+      ...crossedPositions({ x: 560, y: onString.y - 3 }, onString),
+      ...crossedPositions(onString, { x: 560, y: onString.y + 3 }),
+    ];
+    expect(strings(down)).toEqual([3]);
+  });
+
+  it('crosses nothing along a string, or beyond the bridge', () => {
+    expect(crossedPositions({ x: 100, y: -8 }, { x: 300, y: -8.2 })).toEqual([]);
+    expect(crossedPositions({ x: 760, y: -100 }, { x: 760, y: 100 })).toEqual([]);
   });
 });

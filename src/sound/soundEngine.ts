@@ -12,6 +12,9 @@ const urls = import.meta.glob<string>('./recordings/*.mp3', {
 const masterVolume = 0.45;
 const damping = 0.012;
 
+/** A fast Strum can cross several strings at once; this keeps them audibly in order. */
+const stringGap = 0.008;
+
 type Voice = { source: AudioBufferSourceNode; volume: GainNode };
 
 /** Plays Notes on the Virtual Guitar's strings. Each string sounds one Note at a time. */
@@ -20,6 +23,7 @@ export class SoundEngine {
   #output: GainNode | undefined;
   #buffers = new Map<RecordingFile, { buffer: AudioBuffer; start: number }>();
   #voices = new Map<StringNumber, Voice>();
+  #lastStart = 0;
 
   /** Fetches every recording. After a failure, calling it again fetches only what is missing. */
   async load(): Promise<void> {
@@ -49,7 +53,9 @@ export class SoundEngine {
     const recording = this.#buffers.get(file);
     if (!recording) return;
     this.wake();
-    this.#silence(string);
+    const start = Math.max(context.currentTime, this.#lastStart + stringGap);
+    this.#lastStart = start;
+    this.#silence(string, start);
 
     const source = new AudioBufferSourceNode(context, {
       buffer: recording.buffer,
@@ -65,17 +71,16 @@ export class SoundEngine {
       this.#voices.delete(string);
       onEnd();
     };
-    source.start(0, recording.start);
+    source.start(start, recording.start);
   }
 
-  #silence(string: StringNumber): void {
+  #silence(string: StringNumber, at: number): void {
     const voice = this.#voices.get(string);
     if (!voice) return;
     this.#voices.delete(string);
     // Stopping a sound abruptly clicks, so fade it out very quickly instead.
-    const now = voice.volume.context.currentTime;
-    voice.volume.gain.setTargetAtTime(0, now, damping);
-    voice.source.stop(now + damping * 6);
+    voice.volume.gain.setTargetAtTime(0, at, damping);
+    voice.source.stop(at + damping * 6);
   }
 
   #audio(): { context: AudioContext; output: GainNode } {

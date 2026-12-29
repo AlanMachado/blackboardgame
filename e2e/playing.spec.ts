@@ -134,6 +134,77 @@ test('clicking a string over the body plays it open', async ({ page }) => {
   expect(await sounded(page)).toEqual(['3:0']);
 });
 
+test('a new Note silences the previous one on its string', async ({ page }) => {
+  await listen(page);
+  await page.goto('/');
+  await ready(page);
+  await click(page, { string: 1, fret: 0 });
+  await expect.poll(() => semitonesFrom(page, 329.63)).toBeCloseTo(0, 0);
+  // An octave higher: if the first Note still rang, the lower pitch would be heard.
+  await click(page, { string: 1, fret: 12 });
+  await expect.poll(() => semitonesFrom(page, 659.26)).toBeCloseTo(0, 0);
+});
+
+/** Drags in a single jump by default, as a very fast hand would. */
+async function drag(page: Page, points: { x: number; y: number }[], steps = 1) {
+  const [start, ...rest] = await Promise.all(points.map((point) => pointAt(page, point)));
+  await page.mouse.move(start!.x, start!.y);
+  await page.mouse.down();
+  for (const { x, y } of rest) await page.mouse.move(x, y, { steps });
+  await page.mouse.up();
+}
+
+const above = { x: 560, y: -60 };
+const below = { x: 560, y: 60 };
+
+for (const [speed, steps] of [['fast', 1], ['slow', 40]] as const) {
+  test(`a ${speed} drag Strums every string in the order it is crossed`, async ({ page }) => {
+    await page.goto('/');
+    await ready(page);
+    await drag(page, [above, below], steps);
+    expect(await sounded(page)).toEqual(['1:0', '2:0', '3:0', '4:0', '5:0', '6:0']);
+    await drag(page, [below, above], steps);
+    expect(await sounded(page)).toEqual(['6:0', '5:0', '4:0', '3:0', '2:0', '1:0']);
+  });
+}
+
+test('dragging over the Fretboard uses the fret under the pointer', async ({ page }) => {
+  await page.goto('/');
+  await ready(page);
+  const { x } = positionCentre({ string: 1, fret: 5 });
+  await drag(page, [{ x, y: -40 }, { x, y: 40 }]);
+  expect(await sounded(page)).toEqual(['1:5', '2:5', '3:5', '4:5', '5:5', '6:5']);
+});
+
+test('a press sounds its string once, even if the hand moves a little', async ({ page }) => {
+  await page.addInitScript(() => {
+    const starts = ((window as unknown as { starts: number[] }).starts = []) as number[];
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      starts.push(args[0] ?? 0);
+      return start.apply(this, args);
+    };
+  });
+  await page.goto('/');
+  await ready(page);
+  const { x, y } = positionCentre({ string: 3, fret: 2 });
+  await drag(page, [{ x, y: y - 2 }, { x, y: y + 2 }]);
+  expect(await sounded(page)).toEqual(['3:2']);
+  expect(await page.evaluate(() => (window as unknown as { starts: number[] }).starts.length)).toBe(1);
+});
+
+test('moving without pressing sounds nothing', async ({ page }) => {
+  await page.goto('/');
+  await ready(page);
+  await drag(page, [above, below]);
+  const before = await sounded(page);
+  const { x, y } = await pointAt(page, { x: 300, y: -40 });
+  await page.mouse.move(x, y);
+  const end = await pointAt(page, { x: 300, y: 40 });
+  await page.mouse.move(end.x, end.y, { steps: 5 });
+  expect(await sounded(page)).toEqual(before);
+});
+
 test.describe('on a touch screen', () => {
   test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
 
@@ -145,6 +216,23 @@ test.describe('on a touch screen', () => {
     await page.touchscreen.tap(x, y);
     expect(await sounded(page)).toEqual(['3:2']);
     await expect.poll(() => semitonesFrom(page, 220)).toBeCloseTo(0, 0);
+  });
+
+  test('dragging a finger Strums', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Only Chromium lets a test drag a finger.');
+    await page.goto('/');
+    await ready(page);
+    const start = await pointAt(page, above);
+    const end = await pointAt(page, below);
+    const browser = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', points: { x: number; y: number }[]) =>
+      browser.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+    await touch('touchStart', [start]);
+    for (const part of [0.25, 0.5, 0.75, 1]) {
+      await touch('touchMove', [{ x: start.x, y: start.y + (end.y - start.y) * part }]);
+    }
+    await touch('touchEnd', []);
+    expect(await sounded(page)).toEqual(['1:0', '2:0', '3:0', '4:0', '5:0', '6:0']);
   });
 });
 
