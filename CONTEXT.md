@@ -28,6 +28,10 @@ _Avoid_: Neck, board
 One string at one fret, counting the open string as fret 0. Different Positions can sound the same Note.
 _Avoid_: Cell, spot, box
 
+**Region**:
+A named part of the Virtual Guitar the view can be framed on, such as frets 5 to 9 or the pickups.
+_Avoid_: Zone, area, section
+
 **Standard Tuning**:
 The open strings from lowest to highest: E A D G B E.
 _Avoid_: Default tuning
@@ -55,6 +59,18 @@ _Avoid_: Basic chord
 **Picking**:
 Sounding strings, one at a time or several together, by any means.
 _Avoid_: Plucking, dedilhado
+
+**Strum**:
+One sweep across several strings, sounding each in turn.
+_Avoid_: Drag, batida
+
+**Detected Note**:
+The single Note recognised from the Real Guitar, shown at every Position that can sound it because the string played is unknown.
+_Avoid_: Played note, input note
+
+**Monitoring**:
+Hearing the Real Guitar through the Pedal. Off until the Player turns it on.
+_Avoid_: Passthrough, playback
 
 **Fingerpicking Pattern**:
 A repeatable order of strings played by named picking-hand fingers, demonstrated by the simulator.
