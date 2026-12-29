@@ -2,6 +2,8 @@ import { useLayoutEffect, useState } from 'react';
 import { useMediaQuery } from '../useMediaQuery';
 import { defaultLocale, loadChoices, saveChoices, type Settings } from './settings';
 
+const noAdjustments = {};
+
 /** The Player's choices, falling back to what the browser and system prefer. */
 export function useSettings() {
   const [choices, setChoices] = useState(loadChoices);
@@ -13,6 +15,7 @@ export function useSettings() {
     noteNaming: choices.noteNaming ?? 'letters',
     showNoteNames: choices.showNoteNames ?? false,
     nameEveryPosition: choices.nameEveryPosition ?? false,
+    adjustments: choices.adjustments ?? noAdjustments,
   };
 
   useLayoutEffect(() => {

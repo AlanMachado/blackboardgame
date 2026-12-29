@@ -1,5 +1,6 @@
 import { locales, type Locale } from '../i18n/messages';
 import { noteNamings, type NoteNaming } from '../music/noteNames';
+import { parseAdjustments, type Adjustments } from '../sound/presets';
 
 export const themes = ['light', 'dark'] as const;
 export type Theme = (typeof themes)[number];
@@ -11,6 +12,7 @@ export type Settings = {
   showNoteNames: boolean;
   /** Whether shown names cover every Position, or only open strings and what is played. */
   nameEveryPosition: boolean;
+  adjustments: Adjustments;
 };
 
 const storageKey = 'fretboard.settings';
@@ -27,7 +29,8 @@ export function parseChoices(raw: string | null): Partial<Settings> {
     return {};
   }
   if (typeof saved !== 'object' || saved === null) return {};
-  const { locale, theme, noteNaming, showNoteNames, nameEveryPosition } = saved as Record<string, unknown>;
+  const { locale, theme, noteNaming, showNoteNames, nameEveryPosition, adjustments } =
+    saved as Record<string, unknown>;
   const choices: Partial<Settings> = {};
   const validLocale = oneOf(locales, locale);
   const validTheme = oneOf(themes, theme);
@@ -37,6 +40,8 @@ export function parseChoices(raw: string | null): Partial<Settings> {
   if (validNaming) choices.noteNaming = validNaming;
   if (typeof showNoteNames === 'boolean') choices.showNoteNames = showNoteNames;
   if (typeof nameEveryPosition === 'boolean') choices.nameEveryPosition = nameEveryPosition;
+  const validAdjustments = parseAdjustments(adjustments);
+  if (Object.keys(validAdjustments).length > 0) choices.adjustments = validAdjustments;
   return choices;
 }
 

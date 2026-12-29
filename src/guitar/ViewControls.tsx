@@ -135,7 +135,7 @@ export function ViewControls({ text, view, visibleRatio, changeView }: Props) {
           value={regionOf(view)}
           onChange={(chosen) => changeView(() => regions.find(({ id }) => id === chosen)!.view)}
         />
-        <Explanation text={text} terms={['fret', 'openString', 'pickup']} opens="above" />
+        <Explanation text={text} entries={[text.terms.fret, text.terms.openString, text.terms.pickup]} opens="above" />
       </div>
     </div>
   );
