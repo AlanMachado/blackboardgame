@@ -9,6 +9,9 @@ const en = {
   guitarDescription:
     'Front view of the whole guitar, with the headstock on the left and the body on the right. The thickest string is at the bottom.',
   turnSideways: 'Turn your phone sideways to see the guitar larger.',
+  soundsLoading: 'Loading the guitar sounds…',
+  soundsFailed: 'The guitar sounds did not load. Check your connection and try again.',
+  tryAgain: 'Try again',
 };
 
 export type Messages = typeof en;
@@ -21,6 +24,9 @@ const ptBR: Messages = {
   guitarDescription:
     'Vista frontal da guitarra inteira, com a mão da guitarra à esquerda e o corpo à direita. A corda mais grossa fica embaixo.',
   turnSideways: 'Vire o celular de lado para ver a guitarra maior.',
+  soundsLoading: 'Carregando os sons da guitarra…',
+  soundsFailed: 'Os sons da guitarra não carregaram. Verifique sua conexão e tente de novo.',
+  tryAgain: 'Tentar de novo',
 };
 
 export const messages: Record<Locale, Messages> = { 'pt-BR': ptBR, en };

@@ -3,9 +3,11 @@ import { VirtualGuitar } from './guitar/VirtualGuitar';
 import { localeNames, locales, messages } from './i18n/messages';
 import { themes } from './settings/settings';
 import { useSettings } from './settings/useSettings';
+import { usePlaying } from './sound/usePlaying';
 
 export function App() {
   const { settings, choose } = useSettings();
+  const { soundStatus, sounded, play, retry } = usePlaying();
   const text = messages[settings.locale];
 
   return (
@@ -32,7 +34,22 @@ export function App() {
         </div>
       </header>
       <main>
-        <VirtualGuitar description={text.guitarDescription} />
+        <VirtualGuitar
+          description={text.guitarDescription}
+          sounded={sounded}
+          onPlay={soundStatus === 'ready' ? play : undefined}
+        />
+        <div className="sound-status" data-status={soundStatus} role="status">
+          {soundStatus === 'loading' && <p>{text.soundsLoading}</p>}
+          {soundStatus === 'failed' && (
+            <>
+              <p>{text.soundsFailed}</p>
+              <button type="button" onClick={retry}>
+                {text.tryAgain}
+              </button>
+            </>
+          )}
+        </div>
         <p className="turn-sideways">{text.turnSideways}</p>
       </main>
     </>

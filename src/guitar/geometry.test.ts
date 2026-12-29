@@ -4,6 +4,8 @@ import {
   fretboardHalfWidth,
   fretNumbers,
   fretX,
+  positionAt,
+  positionCentre,
   scaleLength,
   stringNumbers,
   stringY,
@@ -27,5 +29,25 @@ describe('Fretboard geometry', () => {
       expect(ys).toEqual([...ys].sort((a, b) => a - b));
       ys.forEach((y) => expect(Math.abs(y)).toBeLessThan(fretboardHalfWidth(x)));
     }
+  });
+});
+
+describe('pointing at the Virtual Guitar', () => {
+  it('finds every Position at its own centre', () => {
+    for (const string of stringNumbers) {
+      for (let fret = 0; fret <= 22; fret++) {
+        const { x, y } = positionCentre({ string, fret });
+        expect(positionAt(x, y)).toEqual({ string, fret });
+      }
+    }
+  });
+
+  it('plays the open string over the body, where no fret is pressed', () => {
+    expect(positionAt(560, stringY(3, 560))).toEqual({ string: 3, fret: 0 });
+  });
+
+  it('takes the nearest string just outside the outer ones', () => {
+    expect(positionAt(10, stringY(1, 10) - 5)).toEqual({ string: 1, fret: 1 });
+    expect(positionAt(10, stringY(6, 10) + 5)).toEqual({ string: 6, fret: 1 });
   });
 });

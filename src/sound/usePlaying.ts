@@ -1,0 +1,53 @@
+import { useCallback, useEffect, useState } from 'react';
+import type { Position } from '../guitar/geometry';
+import type { SoundedPosition } from '../guitar/VirtualGuitar';
+import { noteAt } from '../music/notes';
+import { SoundEngine } from './soundEngine';
+
+export type SoundStatus = 'loading' | 'ready' | 'failed';
+
+const engine = new SoundEngine();
+let lastId = 0;
+
+/** Loads the sounds, plays Positions, and tracks which ones are ringing. */
+export function usePlaying() {
+  const [soundStatus, setSoundStatus] = useState<SoundStatus>('loading');
+  const [sounded, setSounded] = useState<readonly SoundedPosition[]>([]);
+
+  const load = useCallback(() => {
+    engine.load().then(
+      () => setSoundStatus('ready'),
+      (error: unknown) => {
+        console.error('Could not load the guitar sounds', error);
+        setSoundStatus('failed');
+      },
+    );
+  }, []);
+
+  useEffect(load, [load]);
+
+  useEffect(() => {
+    // On touch screens, lifting the finger is what allows sound, not touching.
+    const wake = () => engine.wake();
+    window.addEventListener('pointerup', wake);
+    return () => window.removeEventListener('pointerup', wake);
+  }, []);
+
+  const retry = () => {
+    setSoundStatus('loading');
+    load();
+  };
+
+  const play = (position: Position) => {
+    const id = ++lastId;
+    engine.play(position.string, noteAt(position), () =>
+      setSounded((current) => current.filter((other) => other.id !== id)),
+    );
+    setSounded((current) => [
+      ...current.filter((other) => other.string !== position.string),
+      { ...position, id },
+    ]);
+  };
+
+  return { soundStatus, sounded, play, retry };
+}

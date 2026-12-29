@@ -11,6 +11,9 @@ export type StringNumber = (typeof stringNumbers)[number];
 
 export const fretNumbers = Array.from({ length: fretCount }, (_, index) => index + 1);
 
+/** One string at one fret. Fret 0 is the open string. */
+export type Position = { string: StringNumber; fret: number };
+
 const nutStringSpacing = 7;
 const bridgeStringSpacing = 10.4;
 
@@ -31,3 +34,39 @@ export const stringY = (string: StringNumber, x: number) => {
   const spacing = nutStringSpacing + ((bridgeStringSpacing - nutStringSpacing) * x) / scaleLength;
   return (string - 3.5) * spacing;
 };
+
+/** The middle of the space where a finger presses the string for this fret. */
+export const betweenFrets = (fret: number) => (fretX(fret - 1) + fretX(fret)) / 2;
+
+const openMarkX = -13;
+
+export const positionCentre = ({ string, fret }: Position) => {
+  const x = fret === 0 ? openMarkX : betweenFrets(fret);
+  return { x, y: stringY(string, Math.max(x, 0)) };
+};
+
+/** Where strings can be played: from just behind the nut to the bridge. */
+const playableStart = -24;
+const playableEnd = scaleLength - 14;
+const reachBeyondOuterStrings = 6;
+
+export const playableOutline = (() => {
+  const edge = (string: StringNumber, x: number) =>
+    stringY(string, x) + Math.sign(string - 3.5) * reachBeyondOuterStrings;
+  return (
+    `M${playableStart} ${edge(1, playableStart)} L${playableEnd} ${edge(1, playableEnd)} ` +
+    `V${edge(6, playableEnd)} L${playableStart} ${edge(6, playableStart)} Z`
+  );
+})();
+
+/**
+ * The Position a Player means by pointing here, taking the nearest string.
+ * Behind the nut, or over the body past the last fret, no fret is pressed, so the string is open.
+ */
+export function positionAt(x: number, y: number): Position {
+  const nearest = stringNumbers.reduce((best, string) =>
+    Math.abs(stringY(string, x) - y) < Math.abs(stringY(best, x) - y) ? string : best,
+  );
+  if (x <= 0 || x > fretboardEnd) return { string: nearest, fret: 0 };
+  return { string: nearest, fret: fretNumbers.find((fret) => x <= fretX(fret)) ?? fretCount };
+}

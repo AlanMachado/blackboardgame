@@ -1,0 +1,96 @@
+import type { StringNumber } from '../guitar/geometry';
+import type { Note } from '../music/notes';
+import { recordingFor, recordings, type RecordingFile } from './recordings';
+
+const urls = import.meta.glob<string>('./recordings/*.mp3', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+});
+
+/** Leaves room for all six strings to ring together without distorting. */
+const masterVolume = 0.45;
+const damping = 0.012;
+
+type Voice = { source: AudioBufferSourceNode; volume: GainNode };
+
+/** Plays Notes on the Virtual Guitar's strings. Each string sounds one Note at a time. */
+export class SoundEngine {
+  #context: AudioContext | undefined;
+  #output: GainNode | undefined;
+  #buffers = new Map<RecordingFile, { buffer: AudioBuffer; start: number }>();
+  #voices = new Map<StringNumber, Voice>();
+
+  /** Fetches every recording. After a failure, calling it again fetches only what is missing. */
+  async load(): Promise<void> {
+    const { context } = this.#audio();
+    await Promise.all(
+      recordings
+        .filter(({ file }) => !this.#buffers.has(file))
+        .map(async ({ file }) => {
+          const response = await fetch(urls[`./recordings/${file}.mp3`]!);
+          if (!response.ok) throw new Error(`${file}: ${response.status}`);
+          const buffer = await context.decodeAudioData(await response.arrayBuffer());
+          this.#buffers.set(file, { buffer, start: silenceBefore(buffer) });
+        }),
+    );
+  }
+
+  /** Browsers keep sound off until the Player clicks or lifts a finger, so call this then. */
+  wake(): void {
+    const { context } = this.#audio();
+    if (context.state !== 'running') void context.resume().catch(() => {});
+  }
+
+  /** Sounds a Note, replacing the one on that string. `onEnd` runs if it rings out undisturbed. */
+  play(string: StringNumber, note: Note, onEnd: () => void): void {
+    const { context, output } = this.#audio();
+    const { file, speed } = recordingFor(note);
+    const recording = this.#buffers.get(file);
+    if (!recording) return;
+    this.wake();
+    this.#silence(string);
+
+    const source = new AudioBufferSourceNode(context, {
+      buffer: recording.buffer,
+      playbackRate: speed,
+    });
+    const volume = new GainNode(context);
+    source.connect(volume).connect(output);
+    const voice = { source, volume };
+    this.#voices.set(string, voice);
+    source.onended = () => {
+      volume.disconnect();
+      if (this.#voices.get(string) !== voice) return;
+      this.#voices.delete(string);
+      onEnd();
+    };
+    source.start(0, recording.start);
+  }
+
+  #silence(string: StringNumber): void {
+    const voice = this.#voices.get(string);
+    if (!voice) return;
+    this.#voices.delete(string);
+    // Stopping a sound abruptly clicks, so fade it out very quickly instead.
+    const now = voice.volume.context.currentTime;
+    voice.volume.gain.setTargetAtTime(0, now, damping);
+    voice.source.stop(now + damping * 6);
+  }
+
+  #audio(): { context: AudioContext; output: GainNode } {
+    if (!this.#context || !this.#output) {
+      this.#context = new AudioContext({ latencyHint: 'interactive' });
+      this.#output = new GainNode(this.#context, { gain: masterVolume });
+      this.#output.connect(this.#context.destination);
+    }
+    return { context: this.#context, output: this.#output };
+  }
+}
+
+/** Some browsers add a short silence when they decode MP3, which would delay every Note. */
+function silenceBefore(buffer: AudioBuffer): number {
+  const samples = buffer.getChannelData(0);
+  const first = samples.findIndex((value) => Math.abs(value) > 0.004);
+  return Math.max(0, first / buffer.sampleRate - 0.002);
+}
