@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import { heldPosition, type OpenChord } from '../music/chords';
 import { noteName } from '../music/noteNames';
 import { noteAt } from '../music/notes';
 import { isInScale, isRoot, type Scale } from '../music/scales';
@@ -44,7 +45,7 @@ export function nameStyleFor(pixelsPerMillimetre: number): NameStyle {
 const characterWidth = (character: string) =>
   'il'.includes(character) ? 0.3 : character === character.toLowerCase() ? 0.56 : 0.68;
 
-const textWidth = (name: string, size: number) =>
+export const textWidth = (name: string, size: number) =>
   [...name].reduce((width, character) => width + characterWidth(character), 0) * size;
 
 /** The room for a name between two frets. */
@@ -160,16 +161,20 @@ export const ScaleMarks = memo(function ScaleMarks({ scale, names, size }: Scale
   );
 });
 
-/** The name of every Position, except those that a Scale's marks already name. */
+/** The name of every Position, except those that already have a Scale's or an Open Chord's mark. */
 export const EveryName = memo(function EveryName({
   names,
   size,
   scale,
-}: NamesProps & { scale: Scale | undefined }) {
+  chord,
+}: NamesProps & { scale: Scale | undefined; chord: OpenChord | undefined }) {
   return (
-    <g className="note-names" data-beside-scale={scale !== undefined}>
+    <g className="note-names" data-beside-marks={scale !== undefined || chord !== undefined}>
       {everyPosition
         .filter((position) => !scale || !isInScale(noteAt(position), scale))
+        .filter(
+          ({ string, fret }) => !chord || (heldPosition(chord, string)?.fret ?? 0) !== fret,
+        )
         .map((position) => {
           const { string, fret } = position;
           return (

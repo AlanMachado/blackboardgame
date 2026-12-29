@@ -1,5 +1,7 @@
 import { memo, useRef } from 'react';
+import type { OpenChord } from '../music/chords';
 import type { Scale } from '../music/scales';
+import { ChordMarks } from './ChordMarks';
 import {
   besideStringsOutline,
   betweenFrets,
@@ -272,6 +274,8 @@ type Props = {
   sounded: readonly SoundedPosition[];
   shownNames: ShownNames | undefined;
   scale: Scale | undefined;
+  /** The Open Chord being held, whose Notes are the only ones that sound. */
+  chord: OpenChord | undefined;
   /** Left out while the guitar cannot be played yet. */
   onPlay?: (position: Position) => void;
   /** The last press turned out to be the start of a pinch. */
@@ -286,6 +290,7 @@ export function VirtualGuitar({
   sounded,
   shownNames,
   scale,
+  chord,
   onPlay,
   onTakeBack,
   view,
@@ -304,7 +309,7 @@ export function VirtualGuitar({
       aria-label={description}
       data-zoomed={view.zoom > 1}
       data-every-name={everyName}
-      data-scale={scale !== undefined}
+      data-marked={scale !== undefined || chord !== undefined}
       {...gestures}
     >
       <Drawing />
@@ -314,7 +319,7 @@ export function VirtualGuitar({
       ))}
       {shownNames &&
         (everyName ? (
-          <EveryName names={shownNames.names} size={shownNames.style.size} scale={scale} />
+          <EveryName names={shownNames.names} size={shownNames.style.size} scale={scale} chord={chord} />
         ) : (
           <OpenStringNames names={shownNames.names} size={shownNames.style.besideSize} />
         ))}
@@ -325,9 +330,28 @@ export function VirtualGuitar({
           size={everyName ? shownNames.style.size : 0}
         />
       )}
-      {sounded.map((position) => (
-        <SoundedMark key={position.id} position={position} shownNames={shownNames} />
-      ))}
+      {chord ? (
+        <>
+          <ChordMarks
+            chord={chord}
+            sounded={sounded}
+            names={
+              shownNames?.style.fits
+                ? { names: shownNames.names, size: shownNames.style.size, every: shownNames.every }
+                : undefined
+            }
+          />
+          {shownNames &&
+            !shownNames.style.fits &&
+            sounded.map((position) => (
+              <SoundedName key={position.id} position={position} {...shownNames} />
+            ))}
+        </>
+      ) : (
+        sounded.map((position) => (
+          <SoundedMark key={position.id} position={position} shownNames={shownNames} />
+        ))
+      )}
       <path className="beside-strings" d={besideStringsOutline} />
       <path className="playable" data-ready={onPlay !== undefined} d={playableOutline} />
     </svg>

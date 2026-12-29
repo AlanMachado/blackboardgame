@@ -1,4 +1,5 @@
 import type { RegionId } from '../guitar/regions';
+import type { ChordKind } from '../music/chords';
 import type { ScaleKind } from '../music/scales';
 
 export const locales = ['pt-BR', 'en'] as const;
@@ -31,6 +32,13 @@ const en = {
   noNames: 'No names',
   everyNote: 'All notes',
   settings: 'Settings',
+  chord: 'Chord',
+  noChord: 'No chord',
+  chordTitle: (root: string, kind: ChordKind) => `${root} ${kind}`,
+  chordMeaning:
+    'A chord is several Notes that sound together. Choose one to see where each finger goes.',
+  chordGuide:
+    'The numbers are the fingers that press the strings: 1 index, 2 middle, 3 ring. An empty mark is an open string, and × is a string that stays silent. The square marks are the Root, the Note that names the chord. Drag across the strings to hear it.',
   scale: 'Scale',
   noScale: 'No scale',
   root: 'Root',
@@ -123,6 +131,13 @@ const ptBR: Messages = {
   noNames: 'Sem nomes',
   everyNote: 'Todas as notas',
   settings: 'Ajustes',
+  chord: 'Acorde',
+  noChord: 'Sem acorde',
+  chordTitle: (root: string, kind: ChordKind) => `${root} ${kind === 'major' ? 'maior' : 'menor'}`,
+  chordMeaning:
+    'Um acorde são várias notas que soam juntas. Escolha um para ver onde vai cada dedo.',
+  chordGuide:
+    'Os números são os dedos que apertam as cordas: 1 indicador, 2 médio, 3 anelar. Uma marca vazia é uma corda solta, e × é uma corda que não toca. As marcas quadradas são a tônica, a nota que dá nome ao acorde. Arraste pelas cordas para ouvir.',
   scale: 'Escala',
   noScale: 'Sem escala',
   root: 'Tônica',

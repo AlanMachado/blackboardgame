@@ -47,11 +47,11 @@ test('a Scale can be cleared, and the Root is kept for the next one', async ({ p
   await open(page);
   await choose(page, 'G');
   await expect(page.getByRole('radio', { name: 'Major', exact: true })).toBeChecked();
-  await expect(page.locator('.panel-button')).toHaveText('G major');
+  await expect(page.locator('.panel-button').first()).toHaveText('G major');
   await choose(page, 'No scale');
   expect(await marks(page)).toEqual([]);
   await choose(page, 'Blues');
-  await expect(page.locator('.panel-button')).toHaveText('G blues');
+  await expect(page.locator('.panel-button').first()).toHaveText('G blues');
 });
 
 test('explains each Scale in the chosen language and naming', async ({ page }) => {
@@ -59,7 +59,7 @@ test('explains each Scale in the chosen language and naming', async ({ page }) =
   await chooseSetting(page, 'Português');
   await choose(page, 'Dó Ré Mi');
   await open(page);
-  const note = page.locator('.panel-note');
+  const note = page.locator('.panel-note').first();
   await expect(note).toHaveText(/^Uma escala é/);
   const seen = new Set<string>();
   for (const name of ['Maior', 'Menor natural', 'Pentatônica maior', 'Pentatônica menor', 'Blues']) {
@@ -68,7 +68,7 @@ test('explains each Scale in the chosen language and naming', async ({ page }) =
   }
   expect(seen.size).toBe(5);
   await choose(page, 'Lá');
-  await expect(page.locator('.panel-button')).toHaveText('Lá blues');
+  await expect(page.locator('.panel-button').first()).toHaveText('Lá blues');
 });
 
 test('names go inside the marks when all notes are named', async ({ page }) => {
@@ -91,7 +91,7 @@ test('the guitar still plays with a Scale shown', async ({ page }) => {
   await choose(page, 'Major');
   await page.keyboard.press('Escape');
   await click(page, { string: 5, fret: 3 });
-  expect(await sounded(page)).toEqual(['5:3']);
+  await expect.poll(() => sounded(page)).toEqual(['5:3']);
 });
 
 for (const [screen, viewport] of Object.entries({
@@ -110,7 +110,7 @@ for (const [screen, viewport] of Object.entries({
     await open(page);
     await choose(page, 'Pentatônica menor');
     await choose(page, 'Sol#');
-    await expect(page.locator('.panel-note')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.panel-note').first()).toBeInViewport({ ratio: 1 });
     await page.keyboard.press('Escape');
     const header = (await page.locator('header').boundingBox())!;
     expect(header.height).toBeLessThan(50);

@@ -43,6 +43,9 @@ export const regions = [
   },
 ] as const satisfies readonly { id: string; view: View }[];
 
+/** Close enough to read an Open Chord, which never goes past the 3rd fret. */
+export const openChordView: View = regions[1].view;
+
 export type RegionId = (typeof regions)[number]['id'];
 
 const isSame = (a: number, b: number) => Math.abs(a - b) < 0.001;

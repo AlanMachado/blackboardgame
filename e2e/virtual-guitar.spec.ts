@@ -1,7 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// Wide enough to show language and mode without opening the settings.
-test.use({ locale: 'en-US', colorScheme: 'light', viewport: { width: 1440, height: 900 } });
+test.use({ locale: 'en-US', colorScheme: 'light' });
+
+const openSettings = (page: Page) =>
+  page.getByRole('button', { name: /^(Settings|Ajustes)$/ }).click();
 
 const guitar = (page: Page) => page.getByRole('img');
 
@@ -46,6 +48,7 @@ for (const [name, viewport] of Object.entries(screens)) {
 
 test('switches every text between English and Brazilian Portuguese', async ({ page }) => {
   await page.goto('/');
+  await openSettings(page);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByRole('group', { name: 'Language' })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Appearance' })).toContainText('LightDark');
@@ -60,6 +63,7 @@ test('switches every text between English and Brazilian Portuguese', async ({ pa
 
 test('switches between light and dark mode', async ({ page }) => {
   await page.goto('/');
+  await openSettings(page);
   const background = () =>
     page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   const light = await background();
@@ -73,10 +77,12 @@ test('switches between light and dark mode', async ({ page }) => {
 
 test('remembers language and mode after a reload', async ({ page }) => {
   await page.goto('/');
+  await openSettings(page);
   await page.getByRole('radio', { name: 'Português' }).check();
   await page.getByRole('radio', { name: 'Escuro' }).check();
 
   await page.reload();
+  await openSettings(page);
 
   await expect(page.getByRole('radio', { name: 'Português' })).toBeChecked();
   await expect(page.getByRole('radio', { name: 'Escuro' })).toBeChecked();
@@ -88,6 +94,7 @@ test.describe('first visit', () => {
 
   test('starts in the language and mode the browser prefers', async ({ page }) => {
     await page.goto('/');
+    await openSettings(page);
     await expect(page.getByRole('radio', { name: 'Português' })).toBeChecked();
     await expect(page.getByRole('radio', { name: 'Escuro' })).toBeChecked();
   });

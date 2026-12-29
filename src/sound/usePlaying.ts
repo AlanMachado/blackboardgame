@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { Position } from '../guitar/geometry';
+import { stringNumbers, type Position } from '../guitar/geometry';
 import type { SoundedPosition } from '../guitar/VirtualGuitar';
 import { noteAt } from '../music/notes';
 import { SoundEngine } from './soundEngine';
@@ -54,5 +54,10 @@ export function usePlaying() {
     setSounded((current) => current.filter((other) => other.string !== string));
   };
 
-  return { soundStatus, sounded, play, takeBack, retry };
+  const silence = () => {
+    for (const string of stringNumbers) engine.stop(string);
+    setSounded([]);
+  };
+
+  return { soundStatus, sounded, play, takeBack, silence, retry };
 }

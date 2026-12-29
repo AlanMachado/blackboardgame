@@ -66,7 +66,7 @@ test('zooming or moving away clears the chosen Region', async ({ page }) => {
   await choice(page, 'Frets 5–9').check();
   await expect(choice(page, 'Whole guitar')).not.toBeChecked();
   await click(page, { string: 3, fret: 7 });
-  expect(await sounded(page)).toEqual(['3:7']);
+  await expect.poll(() => sounded(page)).toEqual(['3:7']);
   await expect(choice(page, 'Frets 5–9')).toBeChecked();
 
   await page.mouse.wheel(0, 120);
