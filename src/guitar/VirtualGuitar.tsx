@@ -2,6 +2,7 @@ import { memo, useRef } from 'react';
 import type { OpenChord } from '../music/chords';
 import type { Note } from '../music/notes';
 import type { Scale } from '../music/scales';
+import type { Tuning } from '../music/tuning';
 import { ChordMarks } from './ChordMarks';
 import {
   besideStringsOutline,
@@ -221,9 +222,11 @@ function SoundedString({ string, fret }: Position) {
 
 function SoundedMark({
   position,
+  tuning,
   shownNames,
 }: {
   position: SoundedPosition;
+  tuning: Tuning;
   shownNames: ShownNames | undefined;
 }) {
   const { x, y } = positionCentre(position);
@@ -232,7 +235,7 @@ function SoundedMark({
       {!shownNames?.style.fits && (
         <circle className="sounded-position" cx={x} cy={y} r={4.4} />
       )}
-      {shownNames && <SoundedName position={position} names={shownNames.names} style={shownNames.style} />}
+      {shownNames && <SoundedName position={position} tuning={tuning} names={shownNames.names} style={shownNames.style} />}
     </g>
   );
 }
@@ -275,6 +278,7 @@ const Drawing = memo(function Drawing() {
 
 type Props = {
   description: string;
+  tuning: Tuning;
   sounded: readonly SoundedPosition[];
   shownNames: ShownNames | undefined;
   scale: Scale | undefined;
@@ -302,6 +306,7 @@ type Props = {
 /** The guitar from the front, headstock on the left (ADR 0002). */
 export function VirtualGuitar({
   description,
+  tuning,
   sounded,
   shownNames,
   scale,
@@ -336,13 +341,14 @@ export function VirtualGuitar({
       ))}
       {shownNames &&
         (everyName ? (
-          <EveryName names={shownNames.names} size={shownNames.style.size} scale={scale} chord={chord} />
+          <EveryName tuning={tuning} names={shownNames.names} size={shownNames.style.size} scale={scale} chord={chord} />
         ) : (
-          <OpenStringNames names={shownNames.names} size={shownNames.style.besideSize} />
+          <OpenStringNames tuning={tuning} names={shownNames.names} size={shownNames.style.besideSize} />
         ))}
       {scale && (
         <ScaleMarks
           scale={scale}
+          tuning={tuning}
           names={everyName ? shownNames.names : undefined}
           size={everyName ? shownNames.style.size : 0}
         />
@@ -361,17 +367,18 @@ export function VirtualGuitar({
           {shownNames &&
             !shownNames.style.fits &&
             sounded.map((position) => (
-              <SoundedName key={position.id} position={position} {...shownNames} />
+              <SoundedName key={position.id} position={position} tuning={tuning} {...shownNames} />
             ))}
         </>
       ) : (
         sounded.map((position) => (
-          <SoundedMark key={position.id} position={position} shownNames={shownNames} />
+          <SoundedMark key={position.id} position={position} tuning={tuning} shownNames={shownNames} />
         ))
       )}
       {detected !== undefined && (
         <DetectedMarks
           note={detected}
+          tuning={tuning}
           view={view}
           names={shownNames?.style.fits ? shownNames.names : undefined}
           size={shownNames?.style.size ?? 0}

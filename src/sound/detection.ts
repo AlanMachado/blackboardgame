@@ -1,7 +1,7 @@
 import type { Note } from '../music/notes';
 
-/** From a little below D2, for a guitar tuned low, to a little above the last fret. */
-const lowestPitch = 70;
+/** From a little below A1, for a guitar tuned very low, to a little above the last fret. */
+const lowestPitch = 52;
 const highestPitch = 1400;
 
 /** Samples compared with a later copy of themselves. Two waves of the lowest Note fit in it. */
@@ -40,8 +40,6 @@ export function pitchOf(samples: Float32Array, rate: number): number | undefined
   return rate / (lag + (curve > 0 ? (before - after) / (2 * curve) : 0));
 }
 
-const noteOf = (pitch: number): Note => Math.round(69 + 12 * Math.log2(pitch / 440));
-
 /** How strong the signal is right now, from 0 to 1. */
 export function strengthOf(samples: Float32Array): number {
   const latest = samples.subarray(-1024);
@@ -55,6 +53,10 @@ const quietestRing = 0.0008;
 /** Readings in a row that must agree, so that the noise of the pick is not taken for a Note. */
 const agreeing = 3;
 
+/** A string played again makes the signal jump by this much, within this many seconds. */
+const jump = 2;
+const jumpWithin = 0.15;
+
 /** No string rings this long without fading, so a steady sound is hum. In seconds. */
 const longestSteady = 20;
 
@@ -64,7 +66,17 @@ export class NoteTracker {
   #startedAt: number | undefined;
   #candidate: Note | undefined;
   #streak = 0;
-  #note: Note | undefined;
+  #recent: { time: number; strength: number }[] = [];
+  #lastPluck = -Infinity;
+
+  /** The Note that is ringing. */
+  note: Note | undefined;
+
+  /** How far the string is from that Note, in hundredths of a semitone. */
+  cents = 0;
+
+  /** How many times a string has been played. */
+  plucks = 0;
 
   /** Whether any string has been heard yet. */
   heardSomething = false;
@@ -73,6 +85,7 @@ export class NoteTracker {
   hear(samples: Float32Array, rate: number, time: number): Note | undefined {
     const strength = strengthOf(samples);
     this.#noise ??= strength;
+    this.#countPlucks(strength, time);
 
     if (this.#startedAt === undefined) {
       if (strength <= Math.max(quietestStart, this.#noise * 3)) {
@@ -90,23 +103,35 @@ export class NoteTracker {
       this.#startedAt = undefined;
       this.#candidate = undefined;
       this.#streak = 0;
-      this.#note = undefined;
+      this.note = undefined;
       return undefined;
     }
 
     const pitch = pitchOf(samples.subarray(-samplesNeeded(rate)), rate);
     if (pitch === undefined) {
       this.#streak = 0;
-      return this.#note;
+      return this.note;
     }
-    const note = noteOf(pitch);
+    const exact = 69 + 12 * Math.log2(pitch / 440);
+    const note = Math.round(exact);
     this.#streak = note === this.#candidate ? this.#streak + 1 : 1;
     this.#candidate = note;
     if (this.#streak >= agreeing) {
       // Playing on without a pause is not hum either.
-      if (note !== this.#note) this.#startedAt = time;
-      this.#note = note;
+      if (note !== this.note) this.#startedAt = time;
+      this.note = note;
+      this.cents = (exact - note) * 100;
     }
-    return this.#note;
+    return this.note;
+  }
+
+  #countPlucks(strength: number, time: number) {
+    this.#recent = this.#recent.filter((reading) => time - reading.time < jumpWithin);
+    const quietest = Math.min(...this.#recent.map((reading) => reading.strength));
+    this.#recent.push({ time, strength });
+    if (strength <= quietestStart || strength <= quietest * jump) return;
+    // The signal keeps rising for a moment after one pluck.
+    if (time - this.#lastPluck > jumpWithin * 2) this.plucks++;
+    this.#lastPluck = time;
   }
 }

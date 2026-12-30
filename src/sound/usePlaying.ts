@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { stringNumbers, type Position } from '../guitar/geometry';
 import type { SoundedPosition } from '../guitar/VirtualGuitar';
 import { noteAt } from '../music/notes';
+import type { Tuning } from '../music/tuning';
 import type { ControlValues, PresetId } from './presets';
 import { SoundEngine } from './soundEngine';
 
@@ -17,7 +18,7 @@ const applyPreset = (id: PresetId, values: ControlValues) => engine.usePreset(id
 let lastId = 0;
 
 /** Loads the sounds, plays Positions, and tracks which ones are ringing. */
-export function usePlaying() {
+export function usePlaying(tuning: Tuning) {
   const [soundStatus, setSoundStatus] = useState<SoundStatus>('loading');
   const [sounded, setSounded] = useState<readonly SoundedPosition[]>([]);
 
@@ -49,7 +50,7 @@ export function usePlaying() {
     const id = ++lastId;
     engine.play(
       position.string,
-      noteAt(position),
+      noteAt(position, tuning),
       () => setSounded((current) => current.filter((other) => other.id !== id)),
       at,
     );
@@ -58,7 +59,7 @@ export function usePlaying() {
         ...current.filter((other) => other.string !== position.string),
         { ...position, id },
       ]);
-  }, []);
+  }, [tuning]);
 
   const play = (position: Position) => schedule(position)();
 

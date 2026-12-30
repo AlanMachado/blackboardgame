@@ -13,6 +13,7 @@ import { heldPosition, type OpenChord } from './music/chords';
 import { letters, noteNamings } from './music/noteNames';
 import type { Scale } from './music/scales';
 import type { PatternId, Speed } from './music/patterns';
+import { isStandard, standardTuning, type Tuning } from './music/tuning';
 import { Panel } from './Panel';
 import { PatternControls } from './PatternControls';
 import { PedalPanel } from './PedalPanel';
@@ -48,7 +49,7 @@ export function App() {
   const [chord, setChord] = useState<OpenChord>();
   const small = useMediaQuery('(max-width: 70rem), (max-height: 30rem)');
   const { stage, size } = useStageSize();
-  const playing = usePlaying();
+  const playing = usePlaying(settings.tuning);
   const { soundStatus, sounded, play, schedule, takeBack, silence, retry } = playing;
   const { clock, applyPreset } = playing;
   const realGuitar = useRealGuitar();
@@ -75,6 +76,13 @@ export function App() {
     // Lifting the fingers stops the strings, so nothing from the last shape keeps ringing.
     silence();
     setChord(next);
+  };
+
+  const changeTuning = (tuning: Tuning) => {
+    // The strings still ringing belong to the old Tuning, and so do the chord shapes.
+    silence();
+    if (!isStandard(tuning)) setChord(undefined);
+    choose({ tuning });
   };
 
   /** With a chord held, a string sounds its part of the chord wherever it is played. */
@@ -130,6 +138,9 @@ export function App() {
           text={text}
           names={namesFor[settings.noteNaming]}
           chord={chord}
+          onBackToStandard={
+            isStandard(settings.tuning) ? undefined : () => changeTuning(standardTuning)
+          }
           onChange={(next) => {
             holdChord(next);
             if (!next) return;
@@ -172,6 +183,7 @@ export function App() {
         <div className="stage" ref={stage}>
           <VirtualGuitar
             description={text.guitarDescription}
+            tuning={settings.tuning}
             sounded={sounded}
             shownNames={shownNames}
             scale={scale}
@@ -192,7 +204,13 @@ export function App() {
             view={view}
             changeView={changeView}
           />
-          <RealGuitarPanel text={text} names={namesFor[settings.noteNaming]} guitar={realGuitar} />
+          <RealGuitarPanel
+            text={text}
+            names={namesFor[settings.noteNaming]}
+            guitar={realGuitar}
+            tuning={settings.tuning}
+            onChangeTuning={changeTuning}
+          />
           <PedalPanel
             text={text}
             active={preset}

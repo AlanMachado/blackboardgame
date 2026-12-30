@@ -1,6 +1,7 @@
 import { heldPosition, type OpenChord } from '../music/chords';
 import { noteName } from '../music/noteNames';
 import { noteAt } from '../music/notes';
+import { standardTuning } from '../music/tuning';
 import { positionCentre, stringNumbers, type Position } from './geometry';
 import { textWidth } from './NoteNames';
 
@@ -39,7 +40,7 @@ export function ChordMarks({ chord, sounded, names }: Props) {
         }
 
         const { x, y } = positionCentre(position);
-        const note = noteAt(position);
+        const note = noteAt(position, standardTuning);
         const root = note % 12 === chord.root;
         const isSounded = sounded.some((other) => other.string === string);
         const name =

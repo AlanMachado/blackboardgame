@@ -3,6 +3,7 @@ import { stringNumbers } from '../guitar/geometry';
 import { heldPosition, openChords } from './chords';
 import { letters, noteName } from './noteNames';
 import { noteAt } from './notes';
+import { standardTuning } from './tuning';
 
 /** The Notes from the lowest string to the highest, worked out by hand. */
 const expected: Record<string, string> = {
@@ -19,7 +20,7 @@ const expected: Record<string, string> = {
 const notesOf = (chord: (typeof openChords)[number]) =>
   [...stringNumbers].reverse().flatMap((string) => {
     const position = heldPosition(chord, string);
-    return position ? [noteAt(position)] : [];
+    return position ? [noteAt(position, standardTuning)] : [];
   });
 
 describe('Open Chords', () => {

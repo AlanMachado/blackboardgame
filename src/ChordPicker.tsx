@@ -10,10 +10,23 @@ type Props = {
   names: readonly string[];
   chord: OpenChord | undefined;
   onChange: (chord: OpenChord | undefined) => void;
+  /** Given while another Tuning is in use, which these shapes do not fit. */
+  onBackToStandard: (() => void) | undefined;
 };
 
-export function ChordPicker({ text, names, chord, onChange }: Props) {
+export function ChordPicker({ text, names, chord, onChange, onBackToStandard }: Props) {
   const title = ({ root, kind }: OpenChord) => text.chordTitle(noteName(root, names), kind);
+  if (onBackToStandard) {
+    return (
+      <Panel label={text.chord}>
+        <p className="panel-heading">{text.chord}</p>
+        <p className="panel-note">{text.tuning.noChords}</p>
+        <button type="button" className="secondary" onClick={onBackToStandard}>
+          {text.tuning.backToStandard}
+        </button>
+      </Panel>
+    );
+  }
   return (
     <Panel label={chord ? title(chord) : text.chord}>
       <p className="panel-heading">{text.chord}</p>

@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { heldPosition, type OpenChord } from '../music/chords';
 import { noteName } from '../music/noteNames';
 import { noteAt } from '../music/notes';
+import type { Tuning } from '../music/tuning';
 import { isInScale, isRoot, type Scale } from '../music/scales';
 import {
   fretNumbers,
@@ -76,10 +77,10 @@ function Name({ position, name, size }: NameProps) {
 /** Six names in their own rows, so that a Strum's names never cover each other. */
 export const rowY = (string: StringNumber, size: number) => (string - 3.5) * size * 1.25;
 
-type NamesProps = { names: readonly string[]; size: number };
+type NamesProps = { names: readonly string[]; size: number; tuning: Tuning };
 
 /** The names of the open strings, beside the tuner each one ends at. */
-export const OpenStringNames = memo(function OpenStringNames({ names, size }: NamesProps) {
+export const OpenStringNames = memo(function OpenStringNames({ names, size, tuning }: NamesProps) {
   return (
     <g className="string-names" fontSize={size}>
       {stringNumbers.map((string) => {
@@ -93,7 +94,7 @@ export const OpenStringNames = memo(function OpenStringNames({ names, size }: Na
             y={Math.sign(y) * (70 + size / 2)}
             dy="0.35em"
           >
-            {noteName(noteAt({ string, fret: 0 }), names)}
+            {noteName(noteAt({ string, fret: 0 }, tuning), names)}
           </text>
         );
       })}
@@ -114,20 +115,21 @@ function markAround(position: Position, name: string, size: number) {
 
 type ScaleMarksProps = {
   scale: Scale;
+  tuning: Tuning;
   /** Left out when the marks carry no names. */
   names: readonly string[] | undefined;
   size: number;
 };
 
 /** Marks every Position in a Scale: Roots are square and the others round. */
-export const ScaleMarks = memo(function ScaleMarks({ scale, names, size }: ScaleMarksProps) {
+export const ScaleMarks = memo(function ScaleMarks({ scale, tuning, names, size }: ScaleMarksProps) {
   return (
     <g className="scale-marks">
       {everyPosition
-        .filter((position) => isInScale(noteAt(position), scale))
+        .filter((position) => isInScale(noteAt(position, tuning), scale))
         .map((position) => {
           const { string, fret } = position;
-          const note = noteAt(position);
+          const note = noteAt(position, tuning);
           const name = names && noteName(note, names);
           const { x, y } = positionCentre(position);
           const { width, height } = name
@@ -165,13 +167,14 @@ export const ScaleMarks = memo(function ScaleMarks({ scale, names, size }: Scale
 export const EveryName = memo(function EveryName({
   names,
   size,
+  tuning,
   scale,
   chord,
 }: NamesProps & { scale: Scale | undefined; chord: OpenChord | undefined }) {
   return (
     <g className="note-names" data-beside-marks={scale !== undefined || chord !== undefined}>
       {everyPosition
-        .filter((position) => !scale || !isInScale(noteAt(position), scale))
+        .filter((position) => !scale || !isInScale(noteAt(position, tuning), scale))
         .filter(
           ({ string, fret }) => !chord || (heldPosition(chord, string)?.fret ?? 0) !== fret,
         )
@@ -179,7 +182,7 @@ export const EveryName = memo(function EveryName({
           const { string, fret } = position;
           return (
             <g key={`${string} ${fret}`} data-name-string={string} data-name-fret={fret}>
-              <Name position={position} name={noteName(noteAt(position), names)} size={size} />
+              <Name position={position} name={noteName(noteAt(position, tuning), names)} size={size} />
             </g>
           );
         })}
@@ -190,15 +193,17 @@ export const EveryName = memo(function EveryName({
 /** The name on the mark of a sounded Position, or beside it when there is no room. */
 export function SoundedName({
   position,
+  tuning,
   names,
   style: { fits, size: sizeOnString, besideSize },
 }: {
   position: Position;
+  tuning: Tuning;
   names: readonly string[];
   style: NameStyle;
 }) {
   const size = fits ? sizeOnString : besideSize;
-  const name = noteName(noteAt(position), names);
+  const name = noteName(noteAt(position, tuning), names);
   const centre = positionCentre(position);
 
   if (!fits) {

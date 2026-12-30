@@ -32,6 +32,10 @@ _Avoid_: Cell, spot, box
 A named part of the Virtual Guitar the view can be framed on, such as frets 5 to 9 or the pickups.
 _Avoid_: Zone, area, section
 
+**Tuning**:
+The Note each open string sounds. Found by listening to the six open strings of a Real Guitar.
+_Avoid_: Tune, setup
+
 **Standard Tuning**:
 The open strings from lowest to highest: E A D G B E.
 _Avoid_: Default tuning

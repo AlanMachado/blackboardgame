@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { NoteTracker, pitchOf, samplesNeeded } from './detection';
 
 const rates = [44100, 48000];
-const lowest = 38;
+const lowest = 33;
 const highest = 86;
 
 /** Like a plucked string: many overtones, and it fades. */
@@ -68,6 +68,17 @@ describe('following a Real Guitar', () => {
   it('moves from one Note to the next without a pause', () => {
     const sound = join(string(40, 48000, 0.6, 0.2), string(47, 48000, 0.6, 0.2));
     expect(heard(join(noise(9600, 0.0003), sound), 48000)).toEqual([40, 47]);
+  });
+
+  it('counts each time a string is played, also the same one', () => {
+    const tracker = new NoteTracker();
+    const once = string(45, 48000, 0.8, 0.2);
+    const sound = join(noise(9600, 0.0003), once, once, once);
+    for (let end = 4096; end <= sound.length; end += 800) {
+      tracker.hear(sound.subarray(end - 4096, end), 48000, end / 48000);
+    }
+    expect(tracker.plucks).toBe(3);
+    expect(Math.abs(tracker.cents)).toBeLessThan(5);
   });
 
   it('hears a very quiet guitar', () => {
