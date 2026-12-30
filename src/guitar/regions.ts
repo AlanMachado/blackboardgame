@@ -1,4 +1,4 @@
-import { fretboardHalfWidth, fretX } from './geometry';
+import { fretboardHalfWidth, fretX, positionCentre, type Position } from './geometry';
 import { frame, settle, wholeGuitar, type View } from './view';
 
 const margin = 8;
@@ -27,12 +27,19 @@ const viewOfFrets = (first: number, last: number) =>
     fretboardHalfWidth(fretX(last)),
   );
 
+type Region = {
+  id: string;
+  view: View;
+  /** The first and last fret in it, with 0 for the open strings. Left out when it is not about frets. */
+  frets?: readonly [number, number];
+};
+
 export const regions = [
   { id: 'whole', view: wholeGuitar },
-  { id: 'frets1to5', view: viewOfFrets(1, 5) },
-  { id: 'frets5to9', view: viewOfFrets(5, 9) },
-  { id: 'frets9to12', view: viewOfFrets(9, 12) },
-  { id: 'frets12to22', view: viewOfFrets(12, 22) },
+  { id: 'frets1to5', view: viewOfFrets(1, 5), frets: [0, 5] },
+  { id: 'frets5to9', view: viewOfFrets(5, 9), frets: [5, 9] },
+  { id: 'frets9to12', view: viewOfFrets(9, 12), frets: [9, 12] },
+  { id: 'frets12to22', view: viewOfFrets(12, 22), frets: [12, 22] },
   {
     id: 'pickups',
     view: viewOf(
@@ -41,7 +48,7 @@ export const regions = [
       pickups.halfHeight,
     ),
   },
-] as const satisfies readonly { id: string; view: View }[];
+] as const satisfies readonly Region[];
 
 /** Close enough to read an Open Chord, which never goes past the 3rd fret. */
 export const openChordView: View = regions[1].view;
@@ -58,3 +65,14 @@ export const regionOf = (view: View): RegionId | undefined =>
       isSame(region.view.x, view.x) &&
       isSame(region.view.y, view.y),
   )?.id;
+
+/** Whether a Position is in the framed Region or, when none is framed, in the part being shown. */
+export function isFramed(position: Position, view: View): boolean {
+  const id = regionOf(view);
+  const region: Region | undefined = regions.find((other) => other.id === id);
+  if (region?.frets) {
+    const [first, last] = region.frets;
+    return position.fret >= first && position.fret <= last;
+  }
+  return Math.abs(positionCentre(position).x - view.x) <= frame.width / view.zoom / 2;
+}

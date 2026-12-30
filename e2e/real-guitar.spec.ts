@@ -1,0 +1,176 @@
+import { readFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+import { positionsOf } from '../src/music/notes';
+import { recordings } from '../src/sound/recordings';
+import { chooseSetting, nameEveryNote } from './guitar';
+
+test.use({ locale: 'en-US', viewport: { width: 1440, height: 900 } });
+
+type Interface = { pluck: (recording: string, volume?: number) => Promise<void>; unplug: () => void; mute: () => void };
+
+/** Stands in for an audio interface with a guitar in its second channel. */
+async function plugIn(page: Page, refusal?: string) {
+  await page.addInitScript((refusal) => {
+    let context: AudioContext;
+    let guitar: GainNode;
+    let track: MediaStreamTrack;
+    let playing: AudioBufferSourceNode | undefined;
+    const asked: MediaTrackConstraints[] = [];
+    const devices = [
+      { kind: 'audioinput', deviceId: 'mic', label: 'Laptop microphone' },
+      { kind: 'audioinput', deviceId: 'usb', label: 'USB interface' },
+    ];
+    Object.defineProperty(navigator, 'mediaDevices', {
+      value: {
+        enumerateDevices: async () => devices,
+        getUserMedia: async ({ audio }: { audio: MediaTrackConstraints }) => {
+          asked.push(audio);
+          if (refusal) throw new DOMException('Not now', refusal);
+          context ??= new AudioContext();
+          await context.resume();
+          const output = new MediaStreamAudioDestinationNode(context, { channelCount: 2 });
+          const channels = new ChannelMergerNode(context, { numberOfInputs: 2 });
+          guitar = new GainNode(context);
+          guitar.connect(channels, 0, 1);
+          channels.connect(output);
+          track = output.stream.getAudioTracks()[0]!;
+          const { exact = 'usb' } = (audio.deviceId ?? {}) as { exact?: string };
+          track.getSettings = () => ({ deviceId: exact });
+          return output.stream;
+        },
+      },
+    });
+    Object.assign(window, {
+      asked,
+      audioInterface: {
+        pluck: async (recording: string, volume = 0.5) => {
+          const bytes = Uint8Array.from(atob(recording), (character) => character.charCodeAt(0));
+          const buffer = await context.decodeAudioData(bytes.buffer);
+          playing?.stop();
+          playing = new AudioBufferSourceNode(context, { buffer });
+          guitar.gain.value = volume;
+          playing.connect(guitar);
+          playing.start();
+        },
+        unplug: () => track.onended?.(new Event('ended')),
+        mute: () => playing?.stop(),
+      },
+    });
+  }, refusal);
+}
+
+async function pluck(page: Page, file: string, volume?: number) {
+  const recording = readFileSync(`src/sound/recordings/${file}.mp3`).toString('base64');
+  await page.evaluate(
+    ([recording, volume]) =>
+      (window as unknown as { audioInterface: Interface }).audioInterface.pluck(recording, volume),
+    [recording, volume] as const,
+  );
+}
+
+const panelButton = (page: Page) => page.locator('.real-guitar > .panel-button');
+const detectedName = (page: Page) => page.locator('.detected-note strong');
+const detected = (page: Page, only = '') =>
+  page.locator(`[data-detected-string]${only}`).evaluateAll((marks) =>
+    marks.map((mark) => `${mark.getAttribute('data-detected-string')}:${mark.getAttribute('data-detected-fret')}`),
+  );
+const positions = (note: number) => positionsOf(note).map(({ string, fret }) => `${string}:${fret}`);
+
+async function connect(page: Page) {
+  await page.goto('/');
+  await panelButton(page).click();
+  await page.getByRole('button', { name: 'Connect guitar' }).click();
+  await expect(page.getByRole('button', { name: 'Disconnect' })).toBeVisible();
+}
+
+test('recognises recorded Notes across the whole neck, loud and quiet', async ({ page }) => {
+  await plugIn(page);
+  await connect(page);
+  await page.waitForTimeout(300);
+  await expect(detectedName(page)).toBeHidden();
+  for (const [index, { note, file }] of recordings.entries()) {
+    await pluck(page, file, index % 2 ? 0.5 : 0.04);
+    await expect.poll(() => detected(page), { message: file }).toEqual(positions(note));
+  }
+});
+
+test('names the Note, emphasises the framed Region, and clears when the string stops', async ({ page }) => {
+  await plugIn(page);
+  await connect(page);
+  await page.keyboard.press('Escape');
+  await page.getByRole('radio', { name: 'Frets 5–9' }).check();
+  await pluck(page, 'E4');
+  await expect(detectedName(page)).toHaveText('E');
+  expect(await detected(page)).toEqual(['1:0', '2:5', '3:9', '4:14', '5:19']);
+  expect(await detected(page, '[data-framed=true]')).toEqual(['2:5', '3:9']);
+  await page.getByRole('radio', { name: 'Whole guitar' }).check();
+  await expect.poll(() => detected(page, '[data-framed=true]')).toHaveLength(5);
+  await chooseSetting(page, 'Do Re Mi');
+  await expect(detectedName(page)).toHaveText('Mi');
+  await page.evaluate(() => (window as unknown as { audioInterface: Interface }).audioInterface.mute());
+  await expect(detectedName(page)).toBeHidden();
+  expect(await detected(page)).toEqual([]);
+});
+
+test('asks for an untouched signal, and can change input and disconnect', async ({ page }) => {
+  await plugIn(page);
+  await connect(page);
+  const input = page.getByLabel('Sound input');
+  await expect(input).toHaveValue('usb');
+  await input.selectOption('Laptop microphone');
+  await expect(input).toHaveValue('mic');
+  const asked = await page.evaluate(() => (window as unknown as { asked: MediaTrackConstraints[] }).asked);
+  expect(asked).toHaveLength(2);
+  for (const audio of asked) {
+    expect(audio).toMatchObject({ echoCancellation: false, noiseSuppression: false, autoGainControl: false });
+  }
+  await pluck(page, 'A2');
+  await expect(detectedName(page)).toHaveText('A');
+  await page.getByRole('button', { name: 'Disconnect' }).click();
+  await expect(detectedName(page)).toBeHidden();
+  await expect(panelButton(page)).toHaveText('Real guitar');
+});
+
+for (const [refusal, help] of [
+  ['NotAllowedError', 'allow the microphone'],
+  ['NotFoundError', 'USB cable'],
+  ['NotReadableError', 'other programs'],
+] as const) {
+  test(`helps when the browser answers ${refusal}`, async ({ page }) => {
+    await plugIn(page, refusal);
+    await page.goto('/');
+    await panelButton(page).click();
+    await page.getByRole('button', { name: 'Connect guitar' }).click();
+    await expect(page.locator('.trouble')).toContainText(help);
+    await expect(page.getByRole('button', { name: 'Connect guitar' })).toBeEnabled();
+    await page.keyboard.press('Escape');
+    await chooseSetting(page, 'Português');
+    await expect(panelButton(page)).toHaveText('Guitarra real: confira');
+  });
+}
+
+test('helps with a silent input, until a string is heard, and with a pulled cable', async ({ page }) => {
+  await plugIn(page);
+  await connect(page);
+  await expect(page.locator('.trouble')).toContainText('Nothing heard yet', { timeout: 12000 });
+  await pluck(page, 'G3');
+  await expect(page.locator('.trouble')).toBeEmpty();
+  await expect(detectedName(page)).toHaveText('G');
+  await page.evaluate(() => (window as unknown as { audioInterface: Interface }).audioInterface.unplug());
+  await expect(page.locator('.trouble')).toContainText('disconnected');
+  await expect(detectedName(page)).toBeHidden();
+});
+
+test('writes the name on the string, and fits a small laptop', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await plugIn(page);
+  await connect(page);
+  await expect(page.locator('.real-guitar .panel')).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('Escape');
+  await chooseSetting(page, 'C D E');
+  await nameEveryNote(page);
+  await page.getByRole('radio', { name: 'Frets 1–5' }).check();
+  await pluck(page, 'A2');
+  await expect(page.locator('[data-detected-string="5"] text')).toHaveText('A');
+  expect(await detected(page, '[data-framed=true]')).toEqual(['5:0', '6:5']);
+});

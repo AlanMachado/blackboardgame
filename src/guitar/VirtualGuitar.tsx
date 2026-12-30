@@ -1,5 +1,6 @@
 import { memo, useRef } from 'react';
 import type { OpenChord } from '../music/chords';
+import type { Note } from '../music/notes';
 import type { Scale } from '../music/scales';
 import { ChordMarks } from './ChordMarks';
 import {
@@ -22,6 +23,7 @@ import type { Pick as Picked, PickingFinger } from '../music/patterns';
 import { PickingMarks } from './PickingMarks';
 import { bodyOutline, headstockOutline, tuningPosts } from './outlines';
 import { pickups } from './regions';
+import { DetectedMarks } from './DetectedMarks';
 import { useGestures } from './useGestures';
 import { viewBoxOf, type View } from './view';
 
@@ -278,6 +280,8 @@ type Props = {
   scale: Scale | undefined;
   /** The Open Chord being held, whose Notes are the only ones that sound. */
   chord: OpenChord | undefined;
+  /** What the Real Guitar is playing, if anything. */
+  detected: Note | undefined;
   /** The Fingerpicking Pattern being shown, if any. */
   picking:
     | {
@@ -302,6 +306,7 @@ export function VirtualGuitar({
   shownNames,
   scale,
   chord,
+  detected,
   picking,
   onPlay,
   onTakeBack,
@@ -363,6 +368,14 @@ export function VirtualGuitar({
         sounded.map((position) => (
           <SoundedMark key={position.id} position={position} shownNames={shownNames} />
         ))
+      )}
+      {detected !== undefined && (
+        <DetectedMarks
+          note={detected}
+          view={view}
+          names={shownNames?.style.fits ? shownNames.names : undefined}
+          size={shownNames?.style.size ?? 0}
+        />
       )}
       {picking && <PickingMarks {...picking} view={view} />}
       <path className="beside-strings" d={besideStringsOutline} />
