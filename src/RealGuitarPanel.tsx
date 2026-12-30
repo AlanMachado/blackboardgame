@@ -2,6 +2,7 @@ import type { Messages } from './i18n/messages';
 import { noteName } from './music/noteNames';
 import { positionsOf } from './music/notes';
 import { Panel } from './Panel';
+import { Switch } from './Switch';
 import type { useRealGuitar } from './sound/useRealGuitar';
 
 type Props = {
@@ -13,7 +14,7 @@ type Props = {
 
 /** Connects a Real Guitar, helps when it cannot be heard, and names what it plays. */
 export function RealGuitarPanel({ text, names, guitar }: Props) {
-  const { connection, trouble, note, meter, connect, disconnect } = guitar;
+  const { connection, trouble, note, meter, monitoring, monitor, connect, disconnect } = guitar;
   const connected = connection.status === 'connected';
   return (
     <div className="real-guitar" data-status={connection.status}>
@@ -56,6 +57,12 @@ export function RealGuitarPanel({ text, names, guitar }: Props) {
           {trouble && text.realGuitar.troubles[trouble]}
         </p>
         {connected && !trouble && <p className="panel-note">{text.realGuitar.guide}</p>}
+        {connected && (
+          <div className="monitoring">
+            <p>{text.realGuitar.monitoringWarning}</p>
+            <Switch label={text.realGuitar.monitoring} on={monitoring} onChange={monitor} />
+          </div>
+        )}
         {connected ? (
           <button type="button" className="connect" onClick={disconnect}>
             {text.realGuitar.disconnect}

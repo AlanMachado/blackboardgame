@@ -1,31 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chooseSetting, click, ready, sounded } from './guitar';
+import { chooseSetting, click, heard, listen, ready, sounded } from './guitar';
 
 test.use({ locale: 'en-US', viewport: { width: 1440, height: 900 } });
-
-/** Lets a test measure how loud the sound that reaches the speakers is. */
-async function listen(page: Page) {
-  await page.addInitScript(() => {
-    const connect = AudioNode.prototype.connect;
-    let analyser: AnalyserNode | undefined;
-    AudioNode.prototype.connect = function (this: AudioNode, ...args: unknown[]) {
-      if (args[0] === this.context.destination) {
-        analyser = new AnalyserNode(this.context, { fftSize: 4096 });
-        (connect as (node: AudioNode) => AudioNode).call(this, analyser);
-      }
-      return (connect as (...all: unknown[]) => AudioNode).apply(this, args);
-    } as typeof connect;
-
-    (window as unknown as { heard: () => number }).heard = () => {
-      const samples = new Float32Array(analyser!.fftSize);
-      analyser!.getFloatTimeDomainData(samples);
-      return Math.sqrt(samples.reduce((sum, value) => sum + value * value, 0) / samples.length);
-    };
-  });
-}
-
-const heard = (page: Page) =>
-  page.evaluate(() => (window as unknown as { heard: () => number }).heard());
 
 const pedalButton = (page: Page) => page.locator('.pedal-area > button');
 const knob = (page: Page, name: string) => page.getByRole('slider', { name });

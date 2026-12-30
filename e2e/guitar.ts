@@ -73,3 +73,27 @@ export const chooseSetting = (page: Page, name: string) =>
 
 export const nameEveryNote = (page: Page) =>
   changeSetting(page, page.getByRole('switch', { name: /^(All notes|Todas as notas)$/ }));
+
+/** Lets a test measure how loud the sound that reaches the speakers is. */
+export async function listen(page: Page) {
+  await page.addInitScript(() => {
+    const connect = AudioNode.prototype.connect;
+    let analyser: AnalyserNode | undefined;
+    AudioNode.prototype.connect = function (this: AudioNode, ...args: unknown[]) {
+      if (args[0] === this.context.destination) {
+        analyser = new AnalyserNode(this.context, { fftSize: 4096 });
+        (connect as (node: AudioNode) => AudioNode).call(this, analyser);
+      }
+      return (connect as (...all: unknown[]) => AudioNode).apply(this, args);
+    } as typeof connect;
+
+    (window as unknown as { heard: () => number }).heard = () => {
+      const samples = new Float32Array(analyser!.fftSize);
+      analyser!.getFloatTimeDomainData(samples);
+      return Math.sqrt(samples.reduce((sum, value) => sum + value * value, 0) / samples.length);
+    };
+  });
+}
+
+export const heard = (page: Page) =>
+  page.evaluate(() => (window as unknown as { heard: () => number }).heard());

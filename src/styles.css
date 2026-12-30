@@ -475,6 +475,18 @@ main p {
     calc(var(--level, 0) * 100%) 100%;
 }
 
+.monitoring {
+  display: grid;
+  justify-items: center;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 2px solid currentColor;
+}
+
+.monitoring p {
+  font-size: 1rem;
+}
+
 .trouble:not(:empty) {
   font-size: 1rem;
   font-weight: 600;
