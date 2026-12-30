@@ -1,6 +1,6 @@
 import type { StringNumber } from '../guitar/geometry';
 import type { Note } from '../music/notes';
-import { strengthOf } from './detection';
+import { quietestStart, strengthOf } from './detection';
 import { Pedal, protectSpeakers } from './pedal';
 import type { ControlValues, PresetId } from './presets';
 import { recordingFor, recordings, type RecordingFile } from './recordings';
@@ -20,11 +20,19 @@ const stringGap = 0.008;
 
 type Voice = { source: AudioBufferSourceNode; volume: GainNode };
 
-/** A Real Guitar's signal. It is only read here, and never sent to the speakers. */
+/** How strong the recordings are at their loudest, which the Presets are made for. */
+const usualStrength = 0.3;
+const mostBoost = 64;
+
+/** Readings to wait through before judging a string, because its first moment is unlike the rest. */
+const settling = 8;
+
+/** A Real Guitar's signal. It reaches the speakers only while Monitoring is on. */
 export type Listening = {
   rate: number;
   /** The latest samples, oldest first. */
   read: () => Float32Array;
+  monitor: (on: boolean) => void;
   stop: () => void;
 };
 
@@ -32,6 +40,13 @@ export type Listening = {
 export class SoundEngine {
   #context: AudioContext | undefined;
   #pedal: Pedal | undefined;
+  /**
+   * The same Pedal again, for the Real Guitar. Apart, it can go silent at once, with its echoes,
+   * while the Virtual Guitar rings on.
+   */
+  #realPedal: Pedal | undefined;
+  #preset: { id: PresetId; values: ControlValues } | undefined;
+  #master: AudioNode | undefined;
   #buffers = new Map<RecordingFile, { buffer: AudioBuffer; start: number }>();
   #voices = new Map<StringNumber, Voice>();
   #lastStart = 0;
@@ -59,7 +74,9 @@ export class SoundEngine {
 
   /** Sends every sound, also those already ringing, through this Preset. */
   usePreset(id: PresetId, values: ControlValues): void {
+    this.#preset = { id, values };
     this.#audio().pedal.use(id, values);
+    this.#realPedal?.use(id, values);
   }
 
   /** Starts reading the signal of a Real Guitar. */
@@ -77,9 +94,51 @@ export class SoundEngine {
       splitter.connect(analyser, channel);
       return { analyser, samples: new Float32Array(analyser.fftSize) };
     });
+    const mono = new GainNode(context, { channelCount: 1, channelCountMode: 'explicit' });
+    const whole = new AnalyserNode(context, { fftSize: 1024 });
+    const wholeSamples = new Float32Array(whole.fftSize);
+    const boost = new GainNode(context);
+    source.connect(mono).connect(whole);
+    mono.connect(boost);
+    let gate: GainNode | undefined;
+    let readings = 0;
+    let loudest = 0;
+
+    /** Interfaces differ a lot in level, so a quiet one is raised to what the Presets expect. */
+    const level = () => {
+      whole.getFloatTimeDomainData(wholeSamples);
+      const strength = strengthOf(wholeSamples);
+      readings = strength > quietestStart ? readings + 1 : 0;
+      if (readings < settling || strength <= loudest) return;
+      loudest = strength;
+      const gain = Math.min(mostBoost, usualStrength / loudest);
+      boost.gain.setTargetAtTime(gain, context.currentTime, 0.02);
+    };
+
+    const monitor = (on: boolean) => {
+      if (on && !gate) {
+        gate = new GainNode(context, { gain: 0 });
+        const pedal = this.#pedalForRealGuitar();
+        boost.connect(pedal.input);
+        pedal.output.connect(gate).connect(this.#master!);
+        gate.gain.setTargetAtTime(1, context.currentTime, damping);
+      } else if (!on && gate) {
+        const closing = gate;
+        gate = undefined;
+        boost.disconnect();
+        closing.gain.cancelScheduledValues(context.currentTime);
+        closing.gain.setTargetAtTime(0, context.currentTime, damping);
+        setTimeout(() => {
+          this.#realPedal?.output.disconnect(closing);
+          closing.disconnect();
+        }, damping * 6000);
+      }
+    };
+
     return {
       rate: context.sampleRate / skip,
       read: () => {
+        level();
         for (const { analyser, samples } of channels) analyser.getFloatTimeDomainData(samples);
         const [left, right] = channels.map(({ samples }) => samples) as [Float32Array, Float32Array];
         const louder = strengthOf(right) > strengthOf(left) ? right : left;
@@ -89,8 +148,20 @@ export class SoundEngine {
           return louder.subarray(from, from + skip).reduce((sum, value) => sum + value, 0) / skip;
         });
       },
-      stop: () => source.disconnect(),
+      monitor,
+      stop: () => {
+        monitor(false);
+        source.disconnect();
+      },
     };
+  }
+
+  #pedalForRealGuitar(): Pedal {
+    if (!this.#realPedal) {
+      this.#realPedal = new Pedal(this.#audio().context);
+      if (this.#preset) this.#realPedal.use(this.#preset.id, this.#preset.values);
+    }
+    return this.#realPedal;
   }
 
   /** The time on the sound clock, in seconds. */
@@ -156,6 +227,7 @@ export class SoundEngine {
       this.#pedal = new Pedal(this.#context);
       const master = new GainNode(this.#context, { gain: masterVolume });
       const { input, output } = protectSpeakers(this.#context);
+      this.#master = master;
       this.#pedal.output.connect(master).connect(input);
       output.connect(this.#context.destination);
     }

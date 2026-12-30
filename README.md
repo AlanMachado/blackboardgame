@@ -1,6 +1,6 @@
 # blackboardgame
 
-Fretboard (a provisional name) is a guitar simulator that runs in the browser, for people who have never played. It is being built in stages; so far you can see a whole guitar, zoom into any part, and click a Position or drag across the strings to hear it, with or without Note names, and see a Scale from any Root or how to hold and Strum an Open Chord, watch Fingerpicking Patterns, change the sound with the ten Presets of the Pedal, or connect a real guitar and see on the neck the Note it plays, in Brazilian Portuguese or English and in light or dark mode.
+Fretboard (a provisional name) is a guitar simulator that runs in the browser, for people who have never played. It is being built in stages; so far you can see a whole guitar, zoom into any part, and click a Position or drag across the strings to hear it, with or without Note names, and see a Scale from any Root or how to hold and Strum an Open Chord, watch Fingerpicking Patterns, change the sound with the ten Presets of the Pedal, or connect a real guitar to see on the neck the Note it plays and hear it through the Pedal, in Brazilian Portuguese or English and in light or dark mode.
 
 ## Run it on your computer
 

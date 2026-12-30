@@ -49,7 +49,7 @@ export function strengthOf(samples: Float32Array): number {
 }
 
 /** A string has to rise well above the noise to count, and may then fade almost into it. */
-const quietestStart = 0.0016;
+export const quietestStart = 0.0016;
 const quietestRing = 0.0008;
 
 /** Readings in a row that must agree, so that the noise of the pick is not taken for a Note. */

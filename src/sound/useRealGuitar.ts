@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Note } from '../music/notes';
 import { NoteTracker, strengthOf } from './detection';
+import type { Listening } from './soundEngine';
 import { engine } from './usePlaying';
 
 /** Why a Real Guitar cannot be heard. */
@@ -69,8 +70,10 @@ export function useRealGuitar() {
   const [connection, setConnection] = useState<Connection>({ status: 'off' });
   const [trouble, setTrouble] = useState<Trouble>();
   const [note, setNote] = useState<Note>();
+  const [monitoring, setMonitoring] = useState(false);
   /** Drawn directly, because the signal changes on every frame. */
   const meter = useRef<HTMLDivElement>(null);
+  const listening = useRef<Listening>(undefined);
   const close = useRef(() => {});
   /** Tells a connection that was given up from the latest one. */
   const attempt = useRef(0);
@@ -79,6 +82,8 @@ export function useRealGuitar() {
     attempt.current++;
     close.current();
     close.current = () => {};
+    listening.current = undefined;
+    setMonitoring(false);
     setNote(undefined);
   }, []);
 
@@ -107,16 +112,17 @@ export function useRealGuitar() {
   };
 
   const follow = (stream: MediaStream) => {
-    const listening = engine.listen(stream);
+    const signal = engine.listen(stream);
+    listening.current = signal;
     const tracker = new NoteTracker();
     const since = performance.now();
     let frame = 0;
 
     const look = () => {
       frame = requestAnimationFrame(look);
-      const samples = listening.read();
+      const samples = signal.read();
       const now = performance.now();
-      setNote(tracker.hear(samples, listening.rate, now / 1000));
+      setNote(tracker.hear(samples, signal.rate, now / 1000));
       if (tracker.heardSomething) setTrouble(undefined);
       else if (now - since > patience) setTrouble('silent');
       // From -70 dB, which is silence, up to the loudest signal there is.
@@ -133,7 +139,7 @@ export function useRealGuitar() {
     };
     close.current = () => {
       cancelAnimationFrame(frame);
-      listening.stop();
+      signal.stop();
       release(stream);
     };
   };
@@ -144,5 +150,11 @@ export function useRealGuitar() {
     setConnection({ status: 'off' });
   };
 
-  return { connection, trouble, note, meter, connect, disconnect };
+  /** Sends the Real Guitar through the Pedal to the speakers, or stops doing so. */
+  const monitor = (on: boolean) => {
+    listening.current?.monitor(on);
+    setMonitoring(on);
+  };
+
+  return { connection, trouble, note, meter, monitoring, monitor, connect, disconnect };
 }

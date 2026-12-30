@@ -42,7 +42,10 @@ const en = {
     meaning:
       'Have an electric guitar? Plug it into an audio interface, or a pedalboard with USB audio, and see on the neck what you play. The browser will ask to use the microphone, which is what it calls any sound input.',
     guide:
-      'Play one string at a time. Every place that sounds the same Note lights up. You keep hearing the guitar from your own equipment.',
+      'Play one string at a time. Every place that sounds the same Note lights up.',
+    monitoring: 'Hear it through the Pedal',
+    monitoringWarning:
+      'Use headphones and start with the volume low: with speakers, the sound can feed back and squeal. It also arrives a little late, which some people notice.',
     connect: 'Connect guitar',
     connecting: 'Connecting…',
     disconnect: 'Disconnect',
@@ -260,7 +263,10 @@ const ptBR: Messages = {
     meaning:
       'Tem uma guitarra? Ligue-a em uma interface de áudio, ou em uma pedaleira com áudio USB, e veja no braço o que você toca. O navegador vai pedir para usar o microfone, que é como ele chama qualquer entrada de som.',
     guide:
-      'Toque uma corda por vez. Todos os lugares que têm a mesma nota acendem. Você continua ouvindo a guitarra pelo seu equipamento.',
+      'Toque uma corda por vez. Todos os lugares que têm a mesma nota acendem.',
+    monitoring: 'Ouvir pelo pedal do jogo',
+    monitoringWarning:
+      'Use fones e comece com o volume baixo: com caixas de som, pode dar microfonia, um apito forte. O som também chega um pouco atrasado, e algumas pessoas percebem.',
     connect: 'Conectar guitarra',
     connecting: 'Conectando…',
     disconnect: 'Desconectar',

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { positionsOf } from '../src/music/notes';
 import { recordings } from '../src/sound/recordings';
-import { chooseSetting, nameEveryNote } from './guitar';
+import { chooseSetting, click, heard, listen, nameEveryNote, ready } from './guitar';
 
 test.use({ locale: 'en-US', viewport: { width: 1440, height: 900 } });
 
@@ -173,4 +173,78 @@ test('writes the name on the string, and fits a small laptop', async ({ page }) 
   await pluck(page, 'A2');
   await expect(page.locator('[data-detected-string="5"] text')).toHaveText('A');
   expect(await detected(page, '[data-framed=true]')).toEqual(['5:0', '6:5']);
+});
+
+const monitoring = (page: Page) => page.getByRole('switch', { name: 'Hear it through the Pedal' });
+
+test('is heard only while Monitoring is on, which it never is at first', async ({ page }) => {
+  await listen(page);
+  await plugIn(page);
+  await connect(page);
+  await expect(page.locator('.monitoring')).toContainText('feed back');
+  await expect(monitoring(page)).not.toBeChecked();
+  await pluck(page, 'E2');
+  await expect(detectedName(page)).toHaveText('E');
+  expect(await heard(page)).toBeLessThan(0.0001);
+
+  await monitoring(page).check();
+  await expect.poll(() => heard(page)).toBeGreaterThan(0.01);
+  await pluck(page, 'A2');
+  await expect(detectedName(page)).toHaveText('A');
+
+  await monitoring(page).uncheck();
+  await page.waitForTimeout(250);
+  expect(await heard(page)).toBeLessThan(0.0001);
+  await expect(detectedName(page)).toHaveText('A');
+
+  await monitoring(page).check();
+  await page.getByRole('button', { name: 'Disconnect' }).click();
+  await page.waitForTimeout(250);
+  expect(await heard(page)).toBeLessThan(0.0001);
+  await page.getByRole('button', { name: 'Connect guitar' }).click();
+  await expect(monitoring(page)).not.toBeChecked();
+});
+
+test('goes through the active Preset, and its echoes stop at once', async ({ page }) => {
+  await listen(page);
+  await plugIn(page);
+  await connect(page);
+  await monitoring(page).check();
+  await page.keyboard.press('Escape');
+  await page.locator('.pedal-area > button').click();
+  await pluck(page, 'E2');
+  await expect.poll(() => heard(page)).toBeGreaterThan(0.01);
+  await page.getByRole('slider', { name: 'Volume' }).press('Home');
+  await expect.poll(() => heard(page)).toBeLessThan(0.001);
+
+  await page.getByRole('radio', { name: 'Reverb' }).check();
+  await page.getByRole('slider', { name: 'Size' }).press('End');
+  await pluck(page, 'E2');
+  await page.waitForTimeout(700);
+  await page.evaluate(() => (window as unknown as { audioInterface: Interface }).audioInterface.mute());
+  await page.waitForTimeout(300);
+  expect(await heard(page)).toBeGreaterThan(0.002);
+  await panelButton(page).click();
+  await monitoring(page).uncheck();
+  await page.waitForTimeout(250);
+  expect(await heard(page)).toBeLessThan(0.0001);
+});
+
+test('is about as loud as the Virtual Guitar, even from a quiet interface', async ({ page }) => {
+  await listen(page);
+  await plugIn(page);
+  await connect(page);
+  await ready(page);
+  await monitoring(page).check();
+  await page.keyboard.press('Escape');
+  await click(page, { string: 6, fret: 0 });
+  await page.waitForTimeout(700);
+  const virtual = await heard(page);
+  // Until the first string stops.
+  await expect.poll(() => heard(page), { timeout: 20000 }).toBeLessThan(0.0005);
+  await pluck(page, 'E2', 0.04);
+  await page.waitForTimeout(700);
+  const real = await heard(page);
+  expect(real / virtual).toBeGreaterThan(0.5);
+  expect(real / virtual).toBeLessThan(2);
 });
