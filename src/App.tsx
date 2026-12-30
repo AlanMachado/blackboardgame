@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChoiceGroup } from './ChoiceGroup';
 import { ChordPicker } from './ChordPicker';
 import { Explanation } from './Explanation';
@@ -9,7 +9,7 @@ import { frame, pixelsPerMillimetre, wholeGuitar } from './guitar/view';
 import { ViewControls } from './guitar/ViewControls';
 import { VirtualGuitar } from './guitar/VirtualGuitar';
 import { localeNames, locales, messages } from './i18n/messages';
-import { heldPosition, type OpenChord } from './music/chords';
+import { heldPosition, openChordsIn, type OpenChord } from './music/chords';
 import { letters, noteNamings } from './music/noteNames';
 import type { Scale } from './music/scales';
 import type { PatternId, Speed } from './music/patterns';
@@ -49,10 +49,20 @@ export function App() {
   const [chord, setChord] = useState<OpenChord>();
   const small = useMediaQuery('(max-width: 70rem), (max-height: 30rem)');
   const { stage, size } = useStageSize();
-  const playing = usePlaying(settings.tuning);
+  const [tuning, setTuning] = useState(standardTuning);
+  const chords = useMemo(() => openChordsIn(tuning), [tuning]);
+  const playing = usePlaying(tuning);
   const { soundStatus, sounded, play, schedule, takeBack, silence, retry } = playing;
   const { clock, applyPreset } = playing;
-  const realGuitar = useRealGuitar();
+
+  const changeTuning = (next: Tuning) => {
+    // The strings still ringing belong to the old Tuning, and the chord may need another shape.
+    silence();
+    setTuning(next);
+    setChord((held) => held && openChordsIn(next).find(({ id }) => id === held.id));
+  };
+  // The Tuning belongs to the guitar that is connected.
+  const realGuitar = useRealGuitar(() => changeTuning(standardTuning));
   const [preset, setPreset] = useState<PresetId>('clean');
   useEffect(
     () => applyPreset(preset, valuesOf(preset, settings.adjustments)),
@@ -76,13 +86,6 @@ export function App() {
     // Lifting the fingers stops the strings, so nothing from the last shape keeps ringing.
     silence();
     setChord(next);
-  };
-
-  const changeTuning = (tuning: Tuning) => {
-    // The strings still ringing belong to the old Tuning, and so do the chord shapes.
-    silence();
-    if (!isStandard(tuning)) setChord(undefined);
-    choose({ tuning });
   };
 
   /** With a chord held, a string sounds its part of the chord wherever it is played. */
@@ -138,9 +141,8 @@ export function App() {
           text={text}
           names={namesFor[settings.noteNaming]}
           chord={chord}
-          onBackToStandard={
-            isStandard(settings.tuning) ? undefined : () => changeTuning(standardTuning)
-          }
+          chords={chords}
+          standard={isStandard(tuning)}
           onChange={(next) => {
             holdChord(next);
             if (!next) return;
@@ -183,7 +185,7 @@ export function App() {
         <div className="stage" ref={stage}>
           <VirtualGuitar
             description={text.guitarDescription}
-            tuning={settings.tuning}
+            tuning={tuning}
             sounded={sounded}
             shownNames={shownNames}
             scale={scale}
@@ -208,7 +210,7 @@ export function App() {
             text={text}
             names={namesFor[settings.noteNaming]}
             guitar={realGuitar}
-            tuning={settings.tuning}
+            tuning={tuning}
             onChangeTuning={changeTuning}
           />
           <PedalPanel

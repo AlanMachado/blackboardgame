@@ -84,18 +84,16 @@ export function RealGuitarPanel({ text, names, guitar, tuning, onChangeTuning }:
               {trouble && text.realGuitar.troubles[trouble]}
             </p>
             {connected && !trouble && <p className="panel-note">{text.realGuitar.guide}</p>}
-            {(connected || !isStandard(tuning)) && (
+            {connected && (
               <div className="tuning">
                 <p>
                   {text.tuning.current}: <strong>{tuningName}</strong>{' '}
                   <span>({lowToHigh.map((string) => noteName(tuning[string], names)).join(' ')})</span>
                 </p>
                 <div className="tuning-actions">
-                  {connected && (
-                    <button type="button" className="secondary" onClick={guitar.findTuning}>
-                      {text.tuning.find}
-                    </button>
-                  )}
+                  <button type="button" className="secondary" onClick={guitar.findTuning}>
+                    {text.tuning.find}
+                  </button>
                   {!isStandard(tuning) && (
                     <button
                       type="button"

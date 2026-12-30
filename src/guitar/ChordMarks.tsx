@@ -1,7 +1,7 @@
 import { heldPosition, type OpenChord } from '../music/chords';
 import { noteName } from '../music/noteNames';
 import { noteAt } from '../music/notes';
-import { standardTuning } from '../music/tuning';
+import type { Tuning } from '../music/tuning';
 import { positionCentre, stringNumbers, type Position } from './geometry';
 import { textWidth } from './NoteNames';
 
@@ -11,6 +11,7 @@ const crossReach = 2.2;
 
 type Props = {
   chord: OpenChord;
+  tuning: Tuning;
   sounded: readonly Position[];
   /** Left out when names are hidden or do not fit on the strings. */
   names: { names: readonly string[]; size: number; every: boolean } | undefined;
@@ -20,7 +21,7 @@ type Props = {
  * Where each finger goes. A pressed string has a filled mark with the finger's number, an open
  * string a hollow one, and an unused string a cross. Roots are square, as in a Scale.
  */
-export function ChordMarks({ chord, sounded, names }: Props) {
+export function ChordMarks({ chord, tuning, sounded, names }: Props) {
   return (
     <g className="chord-marks">
       {stringNumbers.map((string) => {
@@ -40,7 +41,7 @@ export function ChordMarks({ chord, sounded, names }: Props) {
         }
 
         const { x, y } = positionCentre(position);
-        const note = noteAt(position, standardTuning);
+        const note = noteAt(position, tuning);
         const root = note % 12 === chord.root;
         const isSounded = sounded.some((other) => other.string === string);
         const name =

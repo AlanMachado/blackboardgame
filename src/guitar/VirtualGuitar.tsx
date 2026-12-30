@@ -357,6 +357,7 @@ export function VirtualGuitar({
         <>
           <ChordMarks
             chord={chord}
+            tuning={tuning}
             sounded={sounded}
             names={
               shownNames?.style.fits

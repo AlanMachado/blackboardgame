@@ -77,8 +77,11 @@ async function describe(stream: MediaStream) {
   return { input: unlisted.id, inputs: [unlisted, ...single] };
 }
 
-/** Connects a Real Guitar and follows the single Note it is playing. */
-export function useRealGuitar() {
+/**
+ * Connects a Real Guitar and follows the single Note it is playing. `onGone` is called when the
+ * guitar is disconnected, whether by the Player or by a cable.
+ */
+export function useRealGuitar(onGone: () => void) {
   const [connection, setConnection] = useState<Connection>({ status: 'off' });
   const [trouble, setTrouble] = useState<Trouble>();
   const [note, setNote] = useState<Note>();
@@ -159,6 +162,7 @@ export function useRealGuitar() {
       console.error('Could not connect the Real Guitar', error);
       setTrouble(troubleFrom(error));
       setConnection({ status: 'off' });
+      onGone();
     }
   };
 
@@ -188,6 +192,7 @@ export function useRealGuitar() {
       stop();
       setTrouble('lost');
       setConnection({ status: 'off' });
+      onGone();
     };
     close.current = () => {
       cancelAnimationFrame(frame);
@@ -200,6 +205,7 @@ export function useRealGuitar() {
     stop();
     setTrouble(undefined);
     setConnection({ status: 'off' });
+    onGone();
   };
 
   /** Sends the Real Guitar through the Pedal to the speakers, or stops doing so. */

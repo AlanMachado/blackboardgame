@@ -160,6 +160,8 @@ test('moving without pressing sounds nothing', async ({ page }) => {
   await page.goto('/');
   await ready(page);
   await drag(page, [above, below]);
+  // The marks appear a moment after the drag ends.
+  await expect.poll(() => sounded(page)).toHaveLength(6);
   const before = await sounded(page);
   const { x, y } = await pointAt(page, { x: 300, y: -40 });
   await page.mouse.move(x, y);

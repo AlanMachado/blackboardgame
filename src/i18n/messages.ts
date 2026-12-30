@@ -51,7 +51,7 @@ const en = {
     restart: 'Start over',
     cancel: 'Cancel',
     backToStandard: 'Back to standard tuning',
-    noChords: 'These chord shapes only fit the standard tuning, E A D G B E.',
+    chords: 'These chords and their shapes are for the current tuning of your guitar.',
     unnamed: 'another tuning',
     names: {
       standard: 'standard',
@@ -303,7 +303,7 @@ const ptBR: Messages = {
     restart: 'Recomeçar',
     cancel: 'Cancelar',
     backToStandard: 'Voltar à afinação padrão',
-    noChords: 'Estes acordes só valem na afinação padrão, Mi Lá Ré Sol Si Mi.',
+    chords: 'Estes acordes e suas posições são para a afinação atual da sua guitarra.',
     unnamed: 'outra afinação',
     names: {
       standard: 'padrão',

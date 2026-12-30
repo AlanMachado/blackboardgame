@@ -4,7 +4,7 @@ import { defaultLocale, parseChoices } from './settings';
 describe('saved choices', () => {
   it('keeps valid choices', () => {
     expect(parseChoices(
-        '{"locale":"pt-BR","theme":"dark","noteNaming":"solfege","showNoteNames":true,"nameEveryPosition":true,"adjustments":{"overdrive":{"drive":0.8}},"tuning":{"1":64,"2":59,"3":55,"4":50,"5":45,"6":38}}',
+        '{"locale":"pt-BR","theme":"dark","noteNaming":"solfege","showNoteNames":true,"nameEveryPosition":true,"adjustments":{"overdrive":{"drive":0.8}}}',
       )).toEqual({
       locale: 'pt-BR',
       theme: 'dark',
@@ -12,11 +12,10 @@ describe('saved choices', () => {
       showNoteNames: true,
       nameEveryPosition: true,
       adjustments: { overdrive: { drive: 0.8 } },
-      tuning: { 1: 64, 2: 59, 3: 55, 4: 50, 5: 45, 6: 38 },
     });
   });
 
-  it.each([null, 'not json', 'null', '3', '{"locale":"xx","theme":"blue","noteNaming":1,"showNoteNames":"yes","nameEveryPosition":0,"tuning":[40]}'])(
+  it.each([null, 'not json', 'null', '3', '{"locale":"xx","theme":"blue","noteNaming":1,"showNoteNames":"yes","nameEveryPosition":0}'])(
     'ignores unusable data: %s',
     (raw) => expect(parseChoices(raw)).toEqual({}),
   );

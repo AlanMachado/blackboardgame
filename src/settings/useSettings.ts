@@ -1,5 +1,4 @@
 import { useLayoutEffect, useState } from 'react';
-import { standardTuning } from '../music/tuning';
 import { useMediaQuery } from '../useMediaQuery';
 import { defaultLocale, loadChoices, saveChoices, type Settings } from './settings';
 
@@ -17,7 +16,6 @@ export function useSettings() {
     showNoteNames: choices.showNoteNames ?? false,
     nameEveryPosition: choices.nameEveryPosition ?? false,
     adjustments: choices.adjustments ?? noAdjustments,
-    tuning: choices.tuning ?? standardTuning,
   };
 
   useLayoutEffect(() => {

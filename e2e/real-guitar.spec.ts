@@ -285,13 +285,39 @@ test('finds Drop D from the open strings, and the whole neck follows it', async 
   // From C: C D# F G A#, and the 6th string now has C at the 10th fret.
   await expect(page.locator('[data-scale-string="6"][data-scale-fret="10"]')).toHaveAttribute('data-root', 'true');
 
-  await page.reload();
-  await expect(panelButton(page)).toHaveText('Real guitar: Drop D');
+  // D major can use the low string now, and goes back to its usual shape with the Tuning.
   await page.getByRole('button', { name: 'Chord' }).click();
-  await expect(page.getByRole('radio', { name: 'C major' })).toBeHidden();
+  await page.getByRole('radio', { name: 'D major' }).check();
+  await page.keyboard.press('Escape');
+  const lowString = page.locator('[data-chord-string="6"]');
+  await expect(lowString).toHaveAttribute('data-chord-use', 'open');
+  await expect(lowString).toHaveAttribute('data-root', 'true');
+  await panelButton(page).click();
   await page.getByRole('button', { name: 'Back to standard tuning' }).click();
-  await expect(page.getByRole('radio', { name: 'C major' })).toBeVisible();
+  await expect(panelButton(page)).toHaveText('Real guitar: on');
+  await expect(lowString).toHaveAttribute('data-chord-use', 'unused');
+});
+
+test('goes back to Standard Tuning when the guitar is disconnected', async ({ page }) => {
+  await plugIn(page);
+  await connect(page);
+  await page.getByRole('button', { name: 'Find tuning' }).click();
+  await playOpenStrings(page, [-1, -1, -1, -1, -1, -1]);
+  await page.getByRole('button', { name: 'Use this tuning' }).click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Chord' }).click();
+  await page.getByRole('radio', { name: 'D# major' }).check();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.chord-marks')).toBeVisible();
+
+  await panelButton(page).click();
+  await page.getByRole('button', { name: 'Disconnect' }).click();
   await expect(panelButton(page)).toHaveText('Real guitar');
+  await expect(page.locator('.chord-marks')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Chord' }).click();
+  await expect(page.getByRole('radio', { name: 'D# major' })).toHaveCount(0);
+  await expect(page.getByRole('radio', { name: 'C major' })).toBeVisible();
 });
 
 test('notices the wrong string and one a little off, and can hear a string again', async ({ page }) => {

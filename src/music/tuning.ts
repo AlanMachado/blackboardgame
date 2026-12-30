@@ -55,15 +55,3 @@ export function couldBe(string: StringNumber, note: Note, others: Partial<Tuning
     return other > string ? known < note : known > note;
   });
 }
-
-/** Reads a saved Tuning, or nothing if it is not one a guitar could have. */
-export function parseTuning(saved: unknown): Tuning | undefined {
-  if (typeof saved !== 'object' || saved === null) return undefined;
-  const notes = saved as Partial<Tuning>;
-  const valid = stringNumbers.every(
-    (string) => Number.isInteger(notes[string]) && couldBe(string, notes[string]!, notes),
-  );
-  return valid
-    ? tuning(notes[6]!, notes[5]!, notes[4]!, notes[3]!, notes[2]!, notes[1]!)
-    : undefined;
-}

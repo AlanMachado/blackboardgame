@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { couldBe, isStandard, parseTuning, standardTuning, tuningId } from './tuning';
+import { couldBe, isStandard, standardTuning, tuningId } from './tuning';
 
 const dropD = { ...standardTuning, 6: 38 };
 
@@ -9,13 +9,6 @@ describe('a Tuning', () => {
     expect(tuningId(dropD)).toBe('dropD');
     expect(tuningId({ ...standardTuning, 1: 63 })).toBeUndefined();
     expect(isStandard(dropD)).toBe(false);
-  });
-
-  it('is read back only when a guitar could have it', () => {
-    expect(parseTuning(JSON.parse(JSON.stringify(dropD)))).toEqual(dropD);
-    for (const bad of [null, 3, {}, { ...dropD, 1: 'E' }, { ...dropD, 5: 90 }, { ...dropD, 6: 40.5 }]) {
-      expect(parseTuning(bad)).toBeUndefined();
-    }
   });
 });
 
