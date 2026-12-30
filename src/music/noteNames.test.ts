@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { messages } from '../i18n/messages';
 import { letters, noteName } from './noteNames';
 import { noteAt } from './notes';
+import { standardTuning } from './tuning';
 
 const along = (string: 1 | 2 | 3 | 4 | 5 | 6, names: readonly string[]) =>
-  Array.from({ length: 23 }, (_, fret) => noteName(noteAt({ string, fret }), names)).join(' ');
+  Array.from({ length: 23 }, (_, fret) => noteName(noteAt({ string, fret }, standardTuning), names)).join(' ');
 
 describe('Note names', () => {
   it('follow the chromatic scale along every string', () => {

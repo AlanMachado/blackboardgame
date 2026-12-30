@@ -1,12 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { positionsOf } from '../src/music/notes';
+import { standardTuning } from '../src/music/tuning';
 import { recordings } from '../src/sound/recordings';
 import { chooseSetting, click, heard, listen, nameEveryNote, ready } from './guitar';
 
 test.use({ locale: 'en-US', viewport: { width: 1440, height: 900 } });
 
-type Interface = { pluck: (recording: string, volume?: number) => Promise<void>; unplug: () => void; mute: () => void };
+type Interface = { pluck: (recording: string, volume?: number, semitones?: number) => Promise<void>; unplug: () => void; mute: () => void };
 
 /** Stands in for an audio interface with a guitar in its second channel. */
 async function plugIn(page: Page, refusal?: string) {
@@ -43,11 +44,11 @@ async function plugIn(page: Page, refusal?: string) {
     Object.assign(window, {
       asked,
       audioInterface: {
-        pluck: async (recording: string, volume = 0.5) => {
+        pluck: async (recording: string, volume = 0.5, semitones = 0) => {
           const bytes = Uint8Array.from(atob(recording), (character) => character.charCodeAt(0));
           const buffer = await context.decodeAudioData(bytes.buffer);
           playing?.stop();
-          playing = new AudioBufferSourceNode(context, { buffer });
+          playing = new AudioBufferSourceNode(context, { buffer, detune: semitones * 100 });
           guitar.gain.value = volume;
           playing.connect(guitar);
           playing.start();
@@ -59,12 +60,12 @@ async function plugIn(page: Page, refusal?: string) {
   }, refusal);
 }
 
-async function pluck(page: Page, file: string, volume?: number) {
+async function pluck(page: Page, file: string, volume?: number, semitones?: number) {
   const recording = readFileSync(`src/sound/recordings/${file}.mp3`).toString('base64');
   await page.evaluate(
-    ([recording, volume]) =>
-      (window as unknown as { audioInterface: Interface }).audioInterface.pluck(recording, volume),
-    [recording, volume] as const,
+    ([recording, volume, semitones]) =>
+      (window as unknown as { audioInterface: Interface }).audioInterface.pluck(recording, volume, semitones),
+    [recording, volume, semitones] as const,
   );
 }
 
@@ -74,7 +75,7 @@ const detected = (page: Page, only = '') =>
   page.locator(`[data-detected-string]${only}`).evaluateAll((marks) =>
     marks.map((mark) => `${mark.getAttribute('data-detected-string')}:${mark.getAttribute('data-detected-fret')}`),
   );
-const positions = (note: number) => positionsOf(note).map(({ string, fret }) => `${string}:${fret}`);
+const positions = (note: number) => positionsOf(note, standardTuning).map(({ string, fret }) => `${string}:${fret}`);
 
 async function connect(page: Page) {
   await page.goto('/');
@@ -248,3 +249,103 @@ test('is about as loud as the Virtual Guitar, even from a quiet interface', asyn
   expect(real / virtual).toBeGreaterThan(0.5);
   expect(real / virtual).toBeLessThan(2);
 });
+
+const heardStrings = (page: Page) => page.locator('.open-strings button').allTextContents();
+
+/** Plays the open strings from the thickest, each this many semitones from Standard Tuning. */
+async function playOpenStrings(page: Page, changes: readonly number[]) {
+  for (const [index, file] of ['E2', 'A2', 'D3', 'G3', 'B3', 'E4'].entries()) {
+    await expect(page.locator('.open-strings button').nth(index)).toHaveText('…');
+    await pluck(page, file, 0.5, changes[index]);
+  }
+  await expect(page.getByRole('button', { name: 'Use this tuning' })).toBeVisible();
+}
+
+test('finds Drop D from the open strings, and the whole neck follows it', async ({ page }) => {
+  await plugIn(page);
+  await connect(page);
+  await page.getByRole('button', { name: 'Find tuning' }).click();
+  await expect(page.locator('.ask')).toHaveText('Play string 6 open, the thickest');
+  await playOpenStrings(page, [-2, 0, 0, 0, 0, 0]);
+  expect(await heardStrings(page)).toEqual(['D', 'A', 'D', 'G', 'B', 'E']);
+  await expect(page.locator('.ask')).toHaveText('Drop D');
+  await page.getByRole('button', { name: 'Use this tuning' }).click();
+  await expect(panelButton(page)).toHaveText('Real guitar: Drop D');
+  await page.keyboard.press('Escape');
+
+  await pluck(page, 'E2', 0.5, -2);
+  await expect.poll(() => detected(page)).toEqual(['6:0']);
+  await pluck(page, 'A2');
+  await expect.poll(() => detected(page)).toEqual(['5:0', '6:7']);
+  await chooseSetting(page, 'C D E');
+  await expect(page.locator('[data-name-string="6"][data-name-fret="0"]')).toHaveText('D');
+  await page.getByRole('button', { name: 'Scale' }).click();
+  await page.getByRole('radio', { name: 'Minor pentatonic' }).check();
+  await page.keyboard.press('Escape');
+  // From C: C D# F G A#, and the 6th string now has C at the 10th fret.
+  await expect(page.locator('[data-scale-string="6"][data-scale-fret="10"]')).toHaveAttribute('data-root', 'true');
+
+  // D major can use the low string now, and goes back to its usual shape with the Tuning.
+  await page.getByRole('button', { name: 'Chord' }).click();
+  await page.getByRole('radio', { name: 'D major' }).check();
+  await page.keyboard.press('Escape');
+  const lowString = page.locator('[data-chord-string="6"]');
+  await expect(lowString).toHaveAttribute('data-chord-use', 'open');
+  await expect(lowString).toHaveAttribute('data-root', 'true');
+  await panelButton(page).click();
+  await page.getByRole('button', { name: 'Back to standard tuning' }).click();
+  await expect(panelButton(page)).toHaveText('Real guitar: on');
+  await expect(lowString).toHaveAttribute('data-chord-use', 'unused');
+});
+
+test('goes back to Standard Tuning when the guitar is disconnected', async ({ page }) => {
+  await plugIn(page);
+  await connect(page);
+  await page.getByRole('button', { name: 'Find tuning' }).click();
+  await playOpenStrings(page, [-1, -1, -1, -1, -1, -1]);
+  await page.getByRole('button', { name: 'Use this tuning' }).click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Chord' }).click();
+  await page.getByRole('radio', { name: 'D# major' }).check();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.chord-marks')).toBeVisible();
+
+  await panelButton(page).click();
+  await page.getByRole('button', { name: 'Disconnect' }).click();
+  await expect(panelButton(page)).toHaveText('Real guitar');
+  await expect(page.locator('.chord-marks')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Chord' }).click();
+  await expect(page.getByRole('radio', { name: 'D# major' })).toHaveCount(0);
+  await expect(page.getByRole('radio', { name: 'C major' })).toBeVisible();
+});
+
+test('notices the wrong string and one a little off, and can hear a string again', async ({ page }) => {
+  await plugIn(page);
+  await connect(page);
+  await page.getByRole('button', { name: 'Find tuning' }).click();
+  await pluck(page, 'D3');
+  await expect(page.locator('.tuning-finder')).toContainText('That was D, which looks like another string');
+  await playOpenStrings(page, [0, 0, -0.3, 0, 0, 0]);
+  await expect(page.locator('.tuning-finder')).toContainText('String 4 is a little low');
+  await page.getByRole('button', { name: /^String 4/ }).click();
+  await expect(page.locator('.ask')).toHaveText('Play string 4 open');
+  await pluck(page, 'D3');
+  await expect(page.locator('.ask')).toHaveText('standard');
+  await expect(page.locator('.tuning-finder')).not.toContainText('a little');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('switch', { name: 'Hear it through the Pedal' })).toBeVisible();
+});
+
+for (const [name, changes] of [
+  ['Drop B', [-5, -3, -3, -3, -3, -3]],
+  ['DADGAD', [-2, 0, 0, 0, -2, -2]],
+] as const) {
+  test(`finds ${name}`, async ({ page }) => {
+    await plugIn(page);
+    await connect(page);
+    await page.getByRole('button', { name: 'Find tuning' }).click();
+    await playOpenStrings(page, changes);
+    await expect(page.locator('.ask')).toHaveText(name);
+  });
+}

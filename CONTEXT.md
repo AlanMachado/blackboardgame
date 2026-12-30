@@ -32,6 +32,10 @@ _Avoid_: Cell, spot, box
 A named part of the Virtual Guitar the view can be framed on, such as frets 5 to 9 or the pickups.
 _Avoid_: Zone, area, section
 
+**Tuning**:
+The Note each open string sounds. Found by listening to the six open strings of a Real Guitar, and Standard Tuning again once that guitar is disconnected.
+_Avoid_: Tune, setup
+
 **Standard Tuning**:
 The open strings from lowest to highest: E A D G B E.
 _Avoid_: Default tuning
@@ -55,7 +59,7 @@ The Note name a Scale or chord is built from, coloured differently from its othe
 _Avoid_: Tonic, key note
 
 **Open Chord**:
-A major or minor chord shape that includes at least one open string.
+A major or minor chord shape that includes at least one open string. Each Tuning has its own, named by how they sound.
 _Avoid_: Basic chord
 
 ### Playing

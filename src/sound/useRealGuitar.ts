@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { StringNumber } from '../guitar/geometry';
 import type { Note } from '../music/notes';
+import { lowToHigh, type Tuning } from '../music/tuning';
 import { NoteTracker, strengthOf } from './detection';
 import type { Listening } from './soundEngine';
+import { StringListener, type HeardString } from './stringListener';
 import { engine } from './usePlaying';
 
 /** Why a Real Guitar cannot be heard. */
@@ -12,6 +15,15 @@ export type AudioInput = { id: string; name: string };
 type Connection =
   | { status: 'off' | 'connecting' }
   | { status: 'connected'; input: string; inputs: readonly AudioInput[] };
+
+/** Finding out the Tuning from the open strings. */
+export type Tuner = {
+  /** The string to play now, or nothing once all six are known. */
+  asking: StringNumber | undefined;
+  heard: Partial<Record<StringNumber, HeardString>>;
+  /** A Note that was played instead, and that this string could not have. */
+  misheard?: Note;
+};
 
 /** How long to wait for the first string before offering help, in milliseconds. */
 const patience = 8000;
@@ -65,12 +77,17 @@ async function describe(stream: MediaStream) {
   return { input: unlisted.id, inputs: [unlisted, ...single] };
 }
 
-/** Connects a Real Guitar and follows the single Note it is playing. */
-export function useRealGuitar() {
+/**
+ * Connects a Real Guitar and follows the single Note it is playing. `onGone` is called when the
+ * guitar is disconnected, whether by the Player or by a cable.
+ */
+export function useRealGuitar(onGone: () => void) {
   const [connection, setConnection] = useState<Connection>({ status: 'off' });
   const [trouble, setTrouble] = useState<Trouble>();
   const [note, setNote] = useState<Note>();
   const [monitoring, setMonitoring] = useState(false);
+  const [tuner, setTuner] = useState<Tuner>();
+  const waiting = useRef<{ listener: StringListener; tuner: Tuner }>(undefined);
   /** Drawn directly, because the signal changes on every frame. */
   const meter = useRef<HTMLDivElement>(null);
   const listening = useRef<Listening>(undefined);
@@ -83,11 +100,48 @@ export function useRealGuitar() {
     close.current();
     close.current = () => {};
     listening.current = undefined;
+    waiting.current = undefined;
+    setTuner(undefined);
     setMonitoring(false);
     setNote(undefined);
   }, []);
 
   useEffect(() => stop, [stop]);
+
+  /** Asks for this string, or for the first one still missing. */
+  const ask = (heard: Tuner['heard'], string = lowToHigh.find((other) => !heard[other])) => {
+    const next: Tuner = { asking: string, heard };
+    setTuner(next);
+    if (string === undefined) {
+      waiting.current = undefined;
+      return;
+    }
+    const others: { -readonly [Other in keyof Tuning]?: Note } = {};
+    for (const other of lowToHigh) if (heard[other]) others[other] = heard[other].note;
+    waiting.current = { listener: new StringListener(string, others), tuner: next };
+  };
+
+  const findTuning = () => ask({});
+
+  const askAgain = (string: StringNumber) => {
+    if (!tuner) return;
+    const { [string]: _, ...others } = tuner.heard;
+    ask(others, string);
+  };
+
+  const closeTuner = () => {
+    waiting.current = undefined;
+    setTuner(undefined);
+  };
+
+  const listenForString = (tracker: NoteTracker, time: number) => {
+    if (!waiting.current) return;
+    const { listener, tuner } = waiting.current;
+    const answer = listener.hear(tracker, time);
+    if (!answer) return;
+    if ('heard' in answer) ask({ ...tuner.heard, [tuner.asking!]: answer.heard });
+    else setTuner({ ...tuner, misheard: answer.misheard });
+  };
 
   const connect = async (input?: string) => {
     stop();
@@ -108,6 +162,7 @@ export function useRealGuitar() {
       console.error('Could not connect the Real Guitar', error);
       setTrouble(troubleFrom(error));
       setConnection({ status: 'off' });
+      onGone();
     }
   };
 
@@ -123,6 +178,7 @@ export function useRealGuitar() {
       const samples = signal.read();
       const now = performance.now();
       setNote(tracker.hear(samples, signal.rate, now / 1000));
+      listenForString(tracker, now / 1000);
       if (tracker.heardSomething) setTrouble(undefined);
       else if (now - since > patience) setTrouble('silent');
       // From -70 dB, which is silence, up to the loudest signal there is.
@@ -136,6 +192,7 @@ export function useRealGuitar() {
       stop();
       setTrouble('lost');
       setConnection({ status: 'off' });
+      onGone();
     };
     close.current = () => {
       cancelAnimationFrame(frame);
@@ -148,6 +205,7 @@ export function useRealGuitar() {
     stop();
     setTrouble(undefined);
     setConnection({ status: 'off' });
+    onGone();
   };
 
   /** Sends the Real Guitar through the Pedal to the speakers, or stops doing so. */
@@ -156,5 +214,18 @@ export function useRealGuitar() {
     setMonitoring(on);
   };
 
-  return { connection, trouble, note, meter, monitoring, monitor, connect, disconnect };
+  return {
+    connection,
+    trouble,
+    note,
+    meter,
+    monitoring,
+    monitor,
+    connect,
+    disconnect,
+    tuner,
+    findTuning,
+    askAgain,
+    closeTuner,
+  };
 }

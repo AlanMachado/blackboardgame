@@ -1,8 +1,10 @@
 import type { Messages } from './i18n/messages';
 import { noteName } from './music/noteNames';
 import { positionsOf } from './music/notes';
+import { isStandard, lowToHigh, standardTuning, tuningId, type Tuning } from './music/tuning';
 import { Panel } from './Panel';
 import { Switch } from './Switch';
+import { TuningFinder } from './TuningFinder';
 import type { useRealGuitar } from './sound/useRealGuitar';
 
 type Props = {
@@ -10,72 +12,121 @@ type Props = {
   /** The seven names to write the Detected Note with. */
   names: readonly string[];
   guitar: ReturnType<typeof useRealGuitar>;
+  tuning: Tuning;
+  onChangeTuning: (tuning: Tuning) => void;
 };
 
 /** Connects a Real Guitar, helps when it cannot be heard, and names what it plays. */
-export function RealGuitarPanel({ text, names, guitar }: Props) {
+export function RealGuitarPanel({ text, names, guitar, tuning, onChangeTuning }: Props) {
   const { connection, trouble, note, meter, monitoring, monitor, connect, disconnect } = guitar;
   const connected = connection.status === 'connected';
+  const id = tuningId(tuning);
+  const tuningName = id ? text.tuning.names[id] : text.tuning.unnamed;
+  const label = () => {
+    if (trouble) return text.realGuitar.troubled;
+    // Another Tuning changes the whole neck, so the Player can always see that one is in use.
+    if (!isStandard(tuning)) return text.realGuitar.tuned(tuningName);
+    return connected ? text.realGuitar.on : text.realGuitar.name;
+  };
   return (
     <div className="real-guitar" data-status={connection.status}>
       {note !== undefined && (
         <p className="detected-note">
           <strong>{noteName(note, names)}</strong>
-          {positionsOf(note).length === 0 && <span>{text.realGuitar.outOfRange}</span>}
+          {positionsOf(note, tuning).length === 0 && <span>{text.realGuitar.outOfRange}</span>}
         </p>
       )}
-      <Panel label={trouble ? text.realGuitar.troubled : connected ? text.realGuitar.on : text.realGuitar.name}>
-        <p className="panel-heading">{text.realGuitar.name}</p>
-        {connected ? (
+      <Panel label={label()}>
+        {guitar.tuner ? (
+          <TuningFinder
+            text={text}
+            names={names}
+            tuner={guitar.tuner}
+            onAskAgain={guitar.askAgain}
+            onRestart={guitar.findTuning}
+            onCancel={guitar.closeTuner}
+            onUse={(found) => {
+              guitar.closeTuner();
+              onChangeTuning(found);
+            }}
+          />
+        ) : (
           <>
-            <label className="input-choice">
-              {text.realGuitar.input}
-              <select
-                value={connection.input}
-                onChange={(event) => void connect(event.target.value)}
+            <p className="panel-heading">{text.realGuitar.name}</p>
+            {connected ? (
+              <>
+                <label className="input-choice">
+                  {text.realGuitar.input}
+                  <select
+                    value={connection.input}
+                    onChange={(event) => void connect(event.target.value)}
+                  >
+                    {connection.inputs.map(({ id, name }, index) => (
+                      <option key={id} value={id}>
+                        {name || text.realGuitar.unnamedInput(index + 1)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <div className="signal">
+                  <span>
+                    {text.realGuitar.signal}
+                    {/* The large name is behind this panel. */}
+                    {note !== undefined && <strong>{noteName(note, names)}</strong>}
+                  </span>
+                  <div className="signal-meter" ref={meter} />
+                </div>
+              </>
+            ) : (
+              <p className="panel-note">{text.realGuitar.meaning}</p>
+            )}
+            <p className="trouble" role="status">
+              {trouble && text.realGuitar.troubles[trouble]}
+            </p>
+            {connected && !trouble && <p className="panel-note">{text.realGuitar.guide}</p>}
+            {connected && (
+              <div className="tuning">
+                <p>
+                  {text.tuning.current}: <strong>{tuningName}</strong>{' '}
+                  <span>({lowToHigh.map((string) => noteName(tuning[string], names)).join(' ')})</span>
+                </p>
+                <div className="tuning-actions">
+                  <button type="button" className="secondary" onClick={guitar.findTuning}>
+                    {text.tuning.find}
+                  </button>
+                  {!isStandard(tuning) && (
+                    <button
+                      type="button"
+                      className="secondary"
+                      onClick={() => onChangeTuning(standardTuning)}
+                    >
+                      {text.tuning.backToStandard}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+            {connected && (
+              <div className="monitoring">
+                <p>{text.realGuitar.monitoringWarning}</p>
+                <Switch label={text.realGuitar.monitoring} on={monitoring} onChange={monitor} />
+              </div>
+            )}
+            {connected ? (
+              <button type="button" className="connect" onClick={disconnect}>
+                {text.realGuitar.disconnect}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="connect"
+                disabled={connection.status === 'connecting'}
+                onClick={() => void connect()}
               >
-                {connection.inputs.map(({ id, name }, index) => (
-                  <option key={id} value={id}>
-                    {name || text.realGuitar.unnamedInput(index + 1)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="signal">
-              <span>
-                {text.realGuitar.signal}
-                {/* The large name is behind this panel. */}
-                {note !== undefined && <strong>{noteName(note, names)}</strong>}
-              </span>
-              <div className="signal-meter" ref={meter} />
-            </div>
+                {connection.status === 'connecting' ? text.realGuitar.connecting : text.realGuitar.connect}
+              </button>
+            )}
           </>
-        ) : (
-          <p className="panel-note">{text.realGuitar.meaning}</p>
-        )}
-        <p className="trouble" role="status">
-          {trouble && text.realGuitar.troubles[trouble]}
-        </p>
-        {connected && !trouble && <p className="panel-note">{text.realGuitar.guide}</p>}
-        {connected && (
-          <div className="monitoring">
-            <p>{text.realGuitar.monitoringWarning}</p>
-            <Switch label={text.realGuitar.monitoring} on={monitoring} onChange={monitor} />
-          </div>
-        )}
-        {connected ? (
-          <button type="button" className="connect" onClick={disconnect}>
-            {text.realGuitar.disconnect}
-          </button>
-        ) : (
-          <button
-            type="button"
-            className="connect"
-            disabled={connection.status === 'connecting'}
-            onClick={() => void connect()}
-          >
-            {connection.status === 'connecting' ? text.realGuitar.connecting : text.realGuitar.connect}
-          </button>
         )}
       </Panel>
     </div>

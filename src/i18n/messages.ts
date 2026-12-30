@@ -3,6 +3,7 @@ import type { ChordKind } from '../music/chords';
 import type { ControlId, PresetId } from '../sound/presets';
 import type { Trouble } from '../sound/useRealGuitar';
 import type { PatternId, PickingFinger, Speed } from '../music/patterns';
+import type { TuningId } from '../music/tuning';
 import type { ScaleKind } from '../music/scales';
 
 export const locales = ['pt-BR', 'en'] as const;
@@ -35,6 +36,36 @@ const en = {
   noNames: 'No names',
   everyNote: 'All notes',
   settings: 'Settings',
+  tuning: {
+    current: 'Tuning',
+    find: 'Find tuning',
+    ask: (string: number) =>
+      `Play string ${string} open${string === 6 ? ', the thickest' : string === 1 ? ', the thinnest' : ''}`,
+    muteOthers: 'Press no fret, and rest your hand on the other strings to keep them quiet.',
+    misheard: (note: string) => `That was ${note}, which looks like another string. Try again.`,
+    off: (string: number, low: boolean) =>
+      `String ${string} is a little ${low ? 'low' : 'high'}, so the closest Note was used.`,
+    repeat: (string: number, note: string) => `String ${string}: ${note}. Play it again`,
+    howToRepeat: 'Is one wrong? Click it to play that string again.',
+    use: 'Use this tuning',
+    restart: 'Start over',
+    cancel: 'Cancel',
+    backToStandard: 'Back to standard tuning',
+    chords: 'These chords and their shapes are for the current tuning of your guitar.',
+    unnamed: 'another tuning',
+    names: {
+      standard: 'standard',
+      halfStepDown: 'half step down',
+      wholeStepDown: 'whole step down',
+      dropD: 'Drop D',
+      dropCSharp: 'Drop C#',
+      dropC: 'Drop C',
+      dropB: 'Drop B',
+      openD: 'Open D',
+      openG: 'Open G',
+      dadgad: 'DADGAD',
+    } satisfies Record<TuningId, string>,
+  },
   realGuitar: {
     name: 'Real guitar',
     on: 'Real guitar: on',
@@ -52,7 +83,8 @@ const en = {
     input: 'Sound input',
     unnamedInput: (number: number) => `Input ${number}`,
     signal: 'Signal',
-    outOfRange: 'Outside this neck. Check the tuning: E A D G B E.',
+    tuned: (tuning: string) => `Real guitar: ${tuning}`,
+    outOfRange: 'Outside this neck. Use “Find tuning” below.',
     troubles: {
       refused:
         'The browser is not allowed to listen. Click the icon beside the address and allow the microphone, then try again. Your computer’s privacy settings can also block it.',
@@ -256,6 +288,36 @@ const ptBR: Messages = {
   noNames: 'Sem nomes',
   everyNote: 'Todas as notas',
   settings: 'Ajustes',
+  tuning: {
+    current: 'Afinação',
+    find: 'Reconhecer afinação',
+    ask: (string: number) =>
+      `Toque a corda ${string} solta${string === 6 ? ', a mais grossa' : string === 1 ? ', a mais fina' : ''}`,
+    muteOthers: 'Não aperte nenhuma casa e apoie a mão nas outras cordas, para elas não soarem.',
+    misheard: (note: string) => `Ouvi ${note}, que parece ser de outra corda. Tente de novo.`,
+    off: (string: number, low: boolean) =>
+      `A corda ${string} está um pouco ${low ? 'baixa' : 'alta'}, então usei a nota mais próxima.`,
+    repeat: (string: number, note: string) => `Corda ${string}: ${note}. Tocar de novo`,
+    howToRepeat: 'Alguma está errada? Clique nela para tocar essa corda de novo.',
+    use: 'Usar esta afinação',
+    restart: 'Recomeçar',
+    cancel: 'Cancelar',
+    backToStandard: 'Voltar à afinação padrão',
+    chords: 'Estes acordes e suas posições são para a afinação atual da sua guitarra.',
+    unnamed: 'outra afinação',
+    names: {
+      standard: 'padrão',
+      halfStepDown: 'meio tom abaixo',
+      wholeStepDown: 'um tom abaixo',
+      dropD: 'Drop D',
+      dropCSharp: 'Drop C#',
+      dropC: 'Drop C',
+      dropB: 'Drop B',
+      openD: 'Open D',
+      openG: 'Open G',
+      dadgad: 'DADGAD',
+    },
+  },
   realGuitar: {
     name: 'Guitarra real',
     on: 'Guitarra real: ligada',
@@ -273,7 +335,8 @@ const ptBR: Messages = {
     input: 'Entrada de som',
     unnamedInput: (number: number) => `Entrada ${number}`,
     signal: 'Sinal',
-    outOfRange: 'Fora deste braço. Confira a afinação: Mi Lá Ré Sol Si Mi.',
+    tuned: (tuning: string) => `Guitarra real: ${tuning}`,
+    outOfRange: 'Fora deste braço. Use “Reconhecer afinação” abaixo.',
     troubles: {
       refused:
         'O navegador não tem permissão para ouvir. Clique no ícone ao lado do endereço, permita o microfone e tente de novo. As configurações de privacidade do computador também podem bloquear.',

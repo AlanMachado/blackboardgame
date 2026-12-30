@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { heldPosition, openChords } from './chords';
+import { heldPosition, openChordsIn } from './chords';
+import { standardTuning } from './tuning';
 import { patternIds, picksOn } from './patterns';
 
+const openChords = openChordsIn(standardTuning);
 const chordNamed = (id: string) => openChords.find((chord) => chord.id === id)!;
 
 const written = (steps: ReturnType<typeof picksOn>) =>
