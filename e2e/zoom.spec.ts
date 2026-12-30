@@ -104,6 +104,8 @@ test('the wheel moves sideways while Shift is held', async ({ page }) => {
   await page.goto('/');
   await ready(page);
   await wheelAt(page, { x: 200, y: 0 }, 4);
+  // WebKit can deliver the last turn a moment later. Each turn zooms by the same step.
+  await expect.poll(async () => (await visiblePart(page)).width).toBeCloseTo(1036 / Math.exp(0.24 * 4), 3);
   const before = await visiblePart(page);
   await page.keyboard.down('Shift');
   await page.mouse.wheel(0, 100);

@@ -10,7 +10,8 @@ export type SoundStatus = 'loading' | 'ready' | 'failed';
 /** The clock that sounds are booked on. */
 export type Clock = Pick<SoundEngine, 'now' | 'untilHeard' | 'wake'>;
 
-const engine = new SoundEngine();
+/** Every sound goes through this one engine, so that both guitars can share the Pedal. */
+export const engine = new SoundEngine();
 const applyPreset = (id: PresetId, values: ControlValues) => engine.usePreset(id, values);
 
 let lastId = 0;

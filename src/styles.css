@@ -379,6 +379,132 @@ main p {
   background: var(--stage);
 }
 
+/* Across from the Pedal. It opens upwards, over the body of the guitar. */
+.real-guitar {
+  position: absolute;
+  right: max(1.5rem, env(safe-area-inset-right));
+  bottom: 0.75rem;
+  display: grid;
+  justify-items: end;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+
+.real-guitar > * {
+  pointer-events: auto;
+}
+
+.real-guitar > .panel-button {
+  background: var(--stage);
+}
+
+.real-guitar > .panel-button svg {
+  rotate: 180deg;
+}
+
+.real-guitar .panel {
+  inset: auto max(1.5rem, env(safe-area-inset-right)) 8rem auto;
+  width: min(26rem, 100vw - 3rem);
+  max-height: calc(100dvh - 9rem);
+}
+
+/* Large, because the Player reads it from behind a guitar. */
+.detected-note {
+  display: grid;
+  justify-items: center;
+  max-width: 15rem;
+  padding: 0.25rem 1.25rem 0.4rem;
+  border: 3px solid #14100f;
+  border-radius: 1rem;
+  background: #ffb21a;
+  color: #14100f;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.detected-note strong {
+  font-size: 3.5rem;
+  line-height: 1;
+}
+
+.detected-note span {
+  font-size: 1rem;
+}
+
+.input-choice,
+.signal {
+  display: grid;
+  gap: 0.25rem;
+  margin-bottom: 0.75rem;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.input-choice select {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 0.6rem;
+  border: 2px solid currentColor;
+  border-radius: 0.5rem;
+  background: var(--stage);
+  color: inherit;
+  font: inherit;
+}
+
+.signal span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 2.25rem;
+}
+
+.signal strong {
+  padding: 0 0.6rem;
+  border: 2px solid #14100f;
+  border-radius: 0.5rem;
+  background: #ffb21a;
+  color: #14100f;
+  font-size: 1.25rem;
+}
+
+.signal-meter {
+  height: 0.75rem;
+  border: 2px solid currentColor;
+  border-radius: 0.5rem;
+  background: linear-gradient(var(--lacquer), var(--lacquer)) no-repeat 0 0 /
+    calc(var(--level, 0) * 100%) 100%;
+}
+
+.trouble:not(:empty) {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.connect {
+  min-height: 2.75rem;
+  margin-top: 0.75rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: var(--ink);
+  color: var(--on-ink);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.connect:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.connect:focus-visible,
+.input-choice select:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
 .pedal {
   /* Wide enough for all ten Presets in one row. */
   width: min(50rem, 100vw - 3rem);
@@ -823,6 +949,13 @@ main p {
   }
 }
 
+/* Phones have no room for it, and few can take an audio interface. */
+@media (max-height: 30rem), (max-width: 40rem) {
+  .real-guitar[data-status='off'] {
+    display: none;
+  }
+}
+
 /* All ten Presets still fit in one row on the smallest phones. */
 @media (max-height: 30rem) and (max-width: 48rem) {
   .pedal-presets .choice-group span {
@@ -1124,6 +1257,27 @@ main p {
 }
 
 .sounded-name text {
+  fill: #14100f;
+}
+
+.detected-marks {
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.detected-marks rect {
+  fill: #ffb21a;
+  stroke: #14100f;
+  stroke-width: 1.2;
+}
+
+.detected-marks [data-framed='false'] rect {
+  fill: var(--rosewood);
+  stroke: #ffb21a;
+  stroke-width: 1.4;
+}
+
+.detected-marks text {
   fill: #14100f;
 }
 

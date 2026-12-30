@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { stringNumbers } from '../guitar/geometry';
 import { recordingFor, recordings } from '../sound/recordings';
-import { noteAt } from './notes';
+import { noteAt, positionsOf } from './notes';
 
 const names = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const named = (note: number) => `${names[note % 12]}${Math.floor(note / 12) - 1}`;
@@ -48,5 +48,13 @@ describe('the recording for a Note', () => {
 
   it('names each file after its Note', () => {
     for (const { file, note } of recordings) expect(file.replace('s', '#')).toBe(named(note));
+  });
+});
+
+describe('the Positions of a Note', () => {
+  it('are all those that sound it, and no others', () => {
+    for (let note = 36; note <= 90; note++) {
+      expect(positionsOf(note)).toEqual(everyPosition.filter((position) => noteAt(position) === note));
+    }
   });
 });

@@ -1,6 +1,7 @@
 import type { RegionId } from '../guitar/regions';
 import type { ChordKind } from '../music/chords';
 import type { ControlId, PresetId } from '../sound/presets';
+import type { Trouble } from '../sound/useRealGuitar';
 import type { PatternId, PickingFinger, Speed } from '../music/patterns';
 import type { ScaleKind } from '../music/scales';
 
@@ -34,6 +35,33 @@ const en = {
   noNames: 'No names',
   everyNote: 'All notes',
   settings: 'Settings',
+  realGuitar: {
+    name: 'Real guitar',
+    on: 'Real guitar: on',
+    troubled: 'Real guitar: check',
+    meaning:
+      'Have an electric guitar? Plug it into an audio interface, or a pedalboard with USB audio, and see on the neck what you play. The browser will ask to use the microphone, which is what it calls any sound input.',
+    guide:
+      'Play one string at a time. Every place that sounds the same Note lights up. You keep hearing the guitar from your own equipment.',
+    connect: 'Connect guitar',
+    connecting: 'Connecting…',
+    disconnect: 'Disconnect',
+    input: 'Sound input',
+    unnamedInput: (number: number) => `Input ${number}`,
+    signal: 'Signal',
+    outOfRange: 'Outside this neck. Check the tuning: E A D G B E.',
+    troubles: {
+      refused:
+        'The browser is not allowed to listen. Click the icon beside the address and allow the microphone, then try again. Your computer’s privacy settings can also block it.',
+      missing:
+        'No sound input was found. Check the USB cable, because some only charge, and see if the interface is turned on.',
+      busy: 'The interface did not answer. Close other programs that may be using it and try again.',
+      silent:
+        'Nothing heard yet. Play a string. If nothing changes, turn up the guitar, check the cable, and see if the right input is chosen above.',
+      lost: 'The interface was disconnected. Plug it in again and connect.',
+      failed: 'This browser could not connect the guitar. Try again, or use an up-to-date Chrome, Edge or Safari.',
+    } satisfies Record<Trouble, string>,
+  },
   pedal: 'Pedal',
   pedalTitle: (preset: string) => `Pedal: ${preset}`,
   pedalMeaning: 'A box between the guitar and the speaker that changes the sound.',
@@ -225,6 +253,33 @@ const ptBR: Messages = {
   noNames: 'Sem nomes',
   everyNote: 'Todas as notas',
   settings: 'Ajustes',
+  realGuitar: {
+    name: 'Guitarra real',
+    on: 'Guitarra real: ligada',
+    troubled: 'Guitarra real: confira',
+    meaning:
+      'Tem uma guitarra? Ligue-a em uma interface de áudio, ou em uma pedaleira com áudio USB, e veja no braço o que você toca. O navegador vai pedir para usar o microfone, que é como ele chama qualquer entrada de som.',
+    guide:
+      'Toque uma corda por vez. Todos os lugares que têm a mesma nota acendem. Você continua ouvindo a guitarra pelo seu equipamento.',
+    connect: 'Conectar guitarra',
+    connecting: 'Conectando…',
+    disconnect: 'Desconectar',
+    input: 'Entrada de som',
+    unnamedInput: (number: number) => `Entrada ${number}`,
+    signal: 'Sinal',
+    outOfRange: 'Fora deste braço. Confira a afinação: Mi Lá Ré Sol Si Mi.',
+    troubles: {
+      refused:
+        'O navegador não tem permissão para ouvir. Clique no ícone ao lado do endereço, permita o microfone e tente de novo. As configurações de privacidade do computador também podem bloquear.',
+      missing:
+        'Nenhuma entrada de som foi encontrada. Confira o cabo USB, porque alguns só carregam, e veja se a interface está ligada.',
+      busy: 'A interface não respondeu. Feche outros programas que possam estar usando ela e tente de novo.',
+      silent:
+        'Ainda não ouvi nada. Toque uma corda. Se nada mudar, aumente o volume da guitarra, confira o cabo e veja se a entrada certa está escolhida acima.',
+      lost: 'A interface foi desconectada. Ligue-a de novo e conecte.',
+      failed: 'Este navegador não conseguiu conectar a guitarra. Tente de novo ou use um Chrome, Edge ou Safari atualizado.',
+    },
+  },
   pedal: 'Pedal',
   pedalTitle: (preset: string) => `Pedal: ${preset}`,
   pedalMeaning: 'Uma caixa entre a guitarra e o alto-falante que muda o som.',

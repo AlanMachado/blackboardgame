@@ -1,5 +1,6 @@
 import type { StringNumber } from '../guitar/geometry';
 import type { Note } from '../music/notes';
+import { strengthOf } from './detection';
 import { Pedal, protectSpeakers } from './pedal';
 import type { ControlValues, PresetId } from './presets';
 import { recordingFor, recordings, type RecordingFile } from './recordings';
@@ -18,6 +19,14 @@ const damping = 0.012;
 const stringGap = 0.008;
 
 type Voice = { source: AudioBufferSourceNode; volume: GainNode };
+
+/** A Real Guitar's signal. It is only read here, and never sent to the speakers. */
+export type Listening = {
+  rate: number;
+  /** The latest samples, oldest first. */
+  read: () => Float32Array;
+  stop: () => void;
+};
 
 /** Plays Notes on the Virtual Guitar's strings. Each string sounds one Note at a time. */
 export class SoundEngine {
@@ -51,6 +60,37 @@ export class SoundEngine {
   /** Sends every sound, also those already ringing, through this Preset. */
   usePreset(id: PresetId, values: ControlValues): void {
     this.#audio().pedal.use(id, values);
+  }
+
+  /** Starts reading the signal of a Real Guitar. */
+  listen(stream: MediaStream): Listening {
+    const { context } = this.#audio();
+    this.wake();
+    const source = new MediaStreamAudioSourceNode(context, { mediaStream: stream });
+    // Interfaces often put the guitar in only one of two channels, so each is read by itself.
+    const splitter = new ChannelSplitterNode(context, { numberOfOutputs: 2 });
+    source.connect(splitter);
+    // Fast sound cards give several times more samples than finding a pitch needs.
+    const skip = Math.max(1, Math.round(context.sampleRate / 48000));
+    const channels = [0, 1].map((channel) => {
+      const analyser = new AnalyserNode(context, { fftSize: 4096 * 2 ** Math.ceil(Math.log2(skip)) });
+      splitter.connect(analyser, channel);
+      return { analyser, samples: new Float32Array(analyser.fftSize) };
+    });
+    return {
+      rate: context.sampleRate / skip,
+      read: () => {
+        for (const { analyser, samples } of channels) analyser.getFloatTimeDomainData(samples);
+        const [left, right] = channels.map(({ samples }) => samples) as [Float32Array, Float32Array];
+        const louder = strengthOf(right) > strengthOf(left) ? right : left;
+        if (skip === 1) return louder;
+        return Float32Array.from({ length: Math.floor(louder.length / skip) }, (_, index) => {
+          const from = index * skip;
+          return louder.subarray(from, from + skip).reduce((sum, value) => sum + value, 0) / skip;
+        });
+      },
+      stop: () => source.disconnect(),
+    };
   }
 
   /** The time on the sound clock, in seconds. */

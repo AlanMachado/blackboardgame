@@ -16,6 +16,7 @@ import type { PatternId, Speed } from './music/patterns';
 import { Panel } from './Panel';
 import { PatternControls } from './PatternControls';
 import { PedalPanel } from './PedalPanel';
+import { RealGuitarPanel } from './RealGuitarPanel';
 import { ScalePicker } from './ScalePicker';
 import { themes } from './settings/settings';
 import { Switch } from './Switch';
@@ -24,6 +25,7 @@ import { useSettings } from './settings/useSettings';
 import { valuesOf, type PresetId } from './sound/presets';
 import { usePattern } from './sound/usePattern';
 import { usePlaying } from './sound/usePlaying';
+import { useRealGuitar } from './sound/useRealGuitar';
 
 function useStageSize() {
   const stage = useRef<HTMLDivElement>(null);
@@ -49,6 +51,7 @@ export function App() {
   const playing = usePlaying();
   const { soundStatus, sounded, play, schedule, takeBack, silence, retry } = playing;
   const { clock, applyPreset } = playing;
+  const realGuitar = useRealGuitar();
   const [preset, setPreset] = useState<PresetId>('clean');
   useEffect(
     () => applyPreset(preset, valuesOf(preset, settings.adjustments)),
@@ -173,6 +176,7 @@ export function App() {
             shownNames={shownNames}
             scale={scale}
             chord={chord}
+            detected={realGuitar.note}
             picking={
               pattern.started
                 ? {
@@ -188,6 +192,7 @@ export function App() {
             view={view}
             changeView={changeView}
           />
+          <RealGuitarPanel text={text} names={namesFor[settings.noteNaming]} guitar={realGuitar} />
           <PedalPanel
             text={text}
             active={preset}
