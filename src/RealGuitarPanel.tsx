@@ -16,6 +16,29 @@ type Props = {
   onChangeTuning: (tuning: Tuning) => void;
 };
 
+const panelId = 'real-guitar-panel';
+
+type StatusProps = Pick<Props, 'text' | 'names' | 'guitar' | 'tuning'>;
+
+/** What has to be seen without the Menu: the Detected Note, and that something is wrong. */
+export function RealGuitarStatus({ text, names, guitar: { note, trouble }, tuning }: StatusProps) {
+  return (
+    <div className="real-guitar-status">
+      {note !== undefined && (
+        <p className="detected-note">
+          <strong>{noteName(note, names)}</strong>
+          {positionsOf(note, tuning).length === 0 && <span>{text.realGuitar.outOfRange}</span>}
+        </p>
+      )}
+      {trouble && (
+        <button type="button" className="panel-button" popoverTarget={panelId}>
+          {text.realGuitar.troubled}
+        </button>
+      )}
+    </div>
+  );
+}
+
 /** Connects a Real Guitar, helps when it cannot be heard, and names what it plays. */
 export function RealGuitarPanel({ text, names, guitar, tuning, onChangeTuning }: Props) {
   const { connection, trouble, note, meter, monitoring, monitor, connect, disconnect } = guitar;
@@ -30,13 +53,7 @@ export function RealGuitarPanel({ text, names, guitar, tuning, onChangeTuning }:
   };
   return (
     <div className="real-guitar" data-status={connection.status}>
-      {note !== undefined && (
-        <p className="detected-note">
-          <strong>{noteName(note, names)}</strong>
-          {positionsOf(note, tuning).length === 0 && <span>{text.realGuitar.outOfRange}</span>}
-        </p>
-      )}
-      <Panel label={label()}>
+      <Panel name="real-guitar" label={label()} id={panelId}>
         {guitar.tuner ? (
           <TuningFinder
             text={text}

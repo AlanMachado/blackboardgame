@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chooseSetting, nameEveryNote, ready, sounded } from './guitar';
+import { nameEveryNote, openPanel, panelButton, panelOf, pick, ready, sounded } from './guitar';
 
 test.use({ locale: 'en-US', viewport: { width: 1440, height: 900 } });
 
@@ -31,14 +31,15 @@ async function record(page: Page) {
 const logOf = (page: Page) => page.evaluate(() => (window as unknown as { log: Log }).log);
 
 async function hold(page: Page, name: string) {
-  await page.locator('.panel-button').nth(1).click();
-  await page.getByRole('radio', { name, exact: true }).check();
-  await page.keyboard.press('Escape');
+  await pick(page, name);
 }
 
-const play = (page: Page) => page.getByRole('button', { name: 'Play pattern' }).click();
+async function play(page: Page) {
+  await openPatterns(page);
+  await page.getByRole('button', { name: /^(Play pattern|Tocar dedilhado)$/ }).click();
+}
 const stop = (page: Page) => page.getByRole('button', { name: 'Stop' }).click();
-const openPatterns = (page: Page) => page.locator('.pattern-controls .panel-button').click();
+const openPatterns = (page: Page) => openPanel(page, 'pattern');
 
 test('marks the finger and string in time with an even rhythm', async ({ page }) => {
   await record(page);
@@ -86,7 +87,7 @@ test('can be slowed down while it plays', async ({ page }) => {
   await hold(page, 'E minor');
   await play(page);
   await openPatterns(page);
-  await page.getByRole('radio', { name: 'Very slow' }).check();
+  await pick(page, 'Very slow');
   const before = (await logOf(page)).starts.length;
   await expect
     .poll(async () => (await logOf(page)).starts.length)
@@ -104,9 +105,9 @@ test('every pattern plays, also with fingers together', async ({ page }) => {
   await openPatterns(page);
   const group = page.getByRole('group', { name: 'Fingerpicking' });
   await expect(group.getByRole('radio')).toHaveCount(4);
-  await page.getByRole('radio', { name: 'Bass and chord' }).check();
+  await pick(page, 'Bass and chord');
   await expect(page.locator('[data-picking-now=true]')).toHaveCount(3);
-  await page.getByRole('radio', { name: 'Steady thumb' }).check();
+  await pick(page, 'Steady thumb');
   await expect(page.locator('[data-picking-string="4"][data-picking-now=true]')).toHaveText('thumb');
 });
 
@@ -118,9 +119,10 @@ test('clearing the chord stops the pattern, and a new chord does not start it', 
   await hold(page, 'D major');
   await expect(page.locator('[data-picking-string="4"]')).toHaveText('thumb');
   await hold(page, 'No chord');
-  await expect(page.locator('.pattern-controls')).toHaveCount(0);
+  await expect(panelButton(page, 'pattern')).toHaveCount(0);
   await expect.poll(() => sounded(page)).toEqual([]);
   await hold(page, 'C major');
+  await openPatterns(page);
   await expect(page.getByRole('button', { name: 'Play pattern' })).toBeVisible();
 });
 
@@ -134,19 +136,20 @@ for (const [screen, viewport] of Object.entries({
     await page.setViewportSize(viewport);
     await page.goto('/');
     await ready(page);
-    await chooseSetting(page, 'Português');
-    await page.getByRole('radio', { name: 'Dó Ré Mi' }).check();
+    await pick(page, 'Português');
+    await pick(page, 'Dó Ré Mi');
     await nameEveryNote(page);
     await hold(page, 'Dó maior');
     await openPatterns(page);
-    const note = page.locator('.pattern-controls .panel-note');
+    const note = panelOf(page, 'pattern').locator('.panel-note');
     await expect(note).toHaveText(/polegar.*indicador.*médio.*anelar/);
+    await note.scrollIntoViewIfNeeded();
     await expect(note).toBeInViewport({ ratio: 1 });
     await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: 'Tocar dedilhado' }).click();
+    await play(page);
 
     for (const region of ['Casas 1–5', 'Guitarra inteira', 'Captadores']) {
-      await page.getByRole('radio', { name: region }).check();
+      await pick(page, region);
       const labels = page.locator('.picking-marks text');
       await expect(labels).toHaveText(['polegar', 'indicador', 'médio', 'anelar']);
       const boxes = await page.locator('.picking-marks rect').evaluateAll((all) =>

@@ -1,9 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chooseSetting, click, heard, listen, ready, sounded } from './guitar';
+import { click, heard, listen, openMenu, panelButton, pick, ready, sounded } from './guitar';
 
 test.use({ locale: 'en-US', viewport: { width: 1440, height: 900 } });
 
-const pedalButton = (page: Page) => page.locator('.pedal-area > button');
+const pedalButton = (page: Page) => panelButton(page, 'pedal');
 const knob = (page: Page, name: string) => page.getByRole('slider', { name });
 
 test('starts Clean, and hears a change of Preset while a Note rings', async ({ page }) => {
@@ -11,6 +11,7 @@ test('starts Clean, and hears a change of Preset while a Note rings', async ({ p
   await page.goto('/');
   await ready(page);
   await expect(pedalButton(page)).toHaveText('Pedal: Clean');
+  await openMenu(page);
   await pedalButton(page).click();
   await expect(page.getByRole('region', { name: 'Pedal' }).getByRole('slider')).toHaveCount(4);
 
@@ -29,6 +30,7 @@ test('every Preset is about as loud as Clean', async ({ page }) => {
   await listen(page);
   await page.goto('/');
   await ready(page);
+  await openMenu(page);
   await pedalButton(page).click();
   const presets = page.getByRole('group', { name: 'Pedal sound' }).getByRole('radio');
   await expect(presets).toHaveCount(10);
@@ -59,6 +61,7 @@ for (const [preset, control] of [
     await listen(page);
     await page.goto('/');
     await ready(page);
+    await openMenu(page);
     await pedalButton(page).click();
     // With Clean turned down, anything still heard comes from the Preset that was left.
     await knob(page, 'Volume').press('Home');
@@ -78,6 +81,7 @@ test('hurrying through the Presets does not lose the sound', async ({ page }) =>
   await listen(page);
   await page.goto('/');
   await ready(page);
+  await openMenu(page);
   await pedalButton(page).click();
   await page.getByRole('radio', { name: 'Crunch' }).check();
   await page.getByRole('radio', { name: 'Clean' }).check();
@@ -100,6 +104,7 @@ test('turning a control is heard at once', async ({ page }) => {
   await listen(page);
   await page.goto('/');
   await ready(page);
+  await openMenu(page);
   await pedalButton(page).click();
   await click(page, { string: 6, fret: 0 });
   await expect.poll(() => heard(page)).toBeGreaterThan(0.01);
@@ -111,6 +116,7 @@ test('turning a control is heard at once', async ({ page }) => {
 
 test('knobs turn by dragging, are remembered for each Preset, and can be reset', async ({ page }) => {
   await page.goto('/');
+  await openMenu(page);
   await pedalButton(page).click();
   const reset = page.getByRole('button', { name: 'Reset' });
   await expect(reset).toBeDisabled();
@@ -129,6 +135,7 @@ test('knobs turn by dragging, are remembered for each Preset, and can be reset',
 
   await page.reload();
   await expect(pedalButton(page)).toHaveText('Pedal: Clean');
+  await openMenu(page);
   await pedalButton(page).click();
   await expect(knob(page, 'Bass')).toHaveValue('80');
   await reset.click();
@@ -146,7 +153,8 @@ for (const [screen, viewport] of Object.entries({
   test(`fits and explains itself in Portuguese on a ${screen}`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.goto('/');
-    await chooseSetting(page, 'Português');
+    await pick(page, 'Português');
+    await openMenu(page);
     await pedalButton(page).click();
     const pedal = page.getByRole('region', { name: 'Pedal' });
     const names = [
@@ -165,14 +173,14 @@ for (const [screen, viewport] of Object.entries({
         .locator('.control, .reset')
         .evaluateAll((all) => all.map((one) => one.getBoundingClientRect()).map(({ top, bottom }) => (top + bottom) / 2));
       expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(2);
-      const header = (await page.locator('header').boundingBox())!;
+      const header = (await page.locator('header .menu-bar').boundingBox())!;
       expect((await pedal.boundingBox())!.y).toBeGreaterThan(header.y + header.height);
       await pedal.getByRole('button', { name: /^O que significa/ }).click();
       await expect(page.locator('.explanation:popover-open')).toContainText('Volume');
       await page.keyboard.press('Escape');
       await expect(pedal).toBeVisible();
     }
-    await pedalButton(page).click();
+    await page.getByRole('button', { name: 'Fechar o pedal' }).click();
     await expect(pedal).toBeHidden();
   });
 }

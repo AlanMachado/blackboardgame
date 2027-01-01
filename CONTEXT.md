@@ -32,6 +32,10 @@ _Avoid_: Cell, spot, box
 A named part of the Virtual Guitar the view can be framed on, such as frets 5 to 9 or the pickups.
 _Avoid_: Zone, area, section
 
+**Menu**:
+A bar of controls hidden at an edge of the screen until the mouse, a finger or the keyboard reaches it. The upper one has every control except zoom and Regions, which are in the lower one.
+_Avoid_: Toolbar, header, drawer
+
 **Tuning**:
 The Note each open string sounds. Found by listening to the six open strings of a Real Guitar, and Standard Tuning again once that guitar is disconnected.
 _Avoid_: Tune, setup

@@ -20,6 +20,7 @@ export function ScalePicker({ text, names, scale, onChange }: Props) {
 
   return (
     <Panel
+      name="scale"
       label={
         scale
           ? text.scaleTitle(noteName(scale.root, names), text.scales[scale.kind].name)
