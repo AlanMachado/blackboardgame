@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { positionCentre } from '../src/guitar/geometry';
+import { positionAt, positionCentre } from '../src/guitar/geometry';
 import { click, drag, dragFingers, openMenu, pointAt, ready, sounded } from './guitar';
 
 test.use({ locale: 'en-US', viewport: { width: 1440, height: 900 } });
@@ -11,7 +11,7 @@ const visiblePart = async (page: Page) => {
   return { x, y, width, height };
 };
 
-const zoom = async (page: Page) => 1036 / (await visiblePart(page)).width;
+const zoom = async (page: Page) => 521 / (await visiblePart(page)).width;
 
 /** Turns the wheel with the pointer over a point of the guitar. */
 async function wheelAt(page: Page, point: { x: number; y: number }, turns: number) {
@@ -27,7 +27,7 @@ const expectNear = (a: { x: number; y: number }, b: { x: number; y: number }, wi
   expect(Math.abs(a.y - b.y)).toBeLessThan(within);
 };
 
-test('the wheel zooms towards the pointer, and back to the whole guitar', async ({ page }) => {
+test('the wheel zooms towards the pointer, and back to the whole Fretboard', async ({ page }) => {
   await page.goto('/');
   await ready(page);
   const fret5 = positionCentre({ string: 3, fret: 5 });
@@ -66,38 +66,39 @@ test('while zoomed, dragging the body moves the view and dragging the strings St
 }) => {
   await page.goto('/');
   await ready(page);
-  await wheelAt(page, { x: 600, y: 40 }, 4);
+  await wheelAt(page, { x: 440, y: 20 }, 4);
   const start = await visiblePart(page);
 
-  await drag(page, [{ x: 600, y: 90 }, { x: 560, y: 70 }], 5);
+  await drag(page, [{ x: 440, y: 62 }, { x: 420, y: 57 }], 5);
   const moved = await visiblePart(page);
-  expect(moved.x - start.x).toBeCloseTo(40, 0);
-  expect(moved.y - start.y).toBeCloseTo(20, 0);
+  expect(moved.x - start.x).toBeCloseTo(20, 0);
+  expect(moved.y - start.y).toBeCloseTo(5, 0);
   await expect.poll(() => sounded(page)).toEqual([]);
 
-  await drag(page, [{ x: 560, y: 45 }, { x: 560, y: -45 }]);
-  await expect.poll(() => sounded(page)).toEqual(['6:0', '5:0', '4:0', '3:0', '2:0', '1:0']);
+  await drag(page, [{ x: 440, y: 45 }, { x: 440, y: -45 }]);
+  const { fret } = positionAt(440, 0);
+  await expect.poll(() => sounded(page)).toEqual([6, 5, 4, 3, 2, 1].map((string) => `${string}:${fret}`));
   expect(await visiblePart(page)).toEqual(moved);
 });
 
 test('moving the view across the strings does not sound them', async ({ page }) => {
   await page.goto('/');
   await ready(page);
-  await wheelAt(page, { x: 600, y: 0 }, 3);
-  await drag(page, [{ x: 600, y: 60 }, { x: 600, y: -60 }], 6);
+  await wheelAt(page, { x: 440, y: 0 }, 3);
+  await drag(page, [{ x: 440, y: 62 }, { x: 440, y: -62 }], 6);
   await expect.poll(() => sounded(page)).toEqual([]);
 });
 
 test('the guitar cannot be moved off screen', async ({ page }) => {
   await page.goto('/');
   await ready(page);
-  await wheelAt(page, { x: 700, y: 100 }, 4);
+  await wheelAt(page, { x: 440, y: 62 }, 4);
   for (let pull = 0; pull < 4; pull++) {
-    await drag(page, [{ x: 700, y: 100 }, { x: 400, y: -100 }], 2);
+    await drag(page, [{ x: 440, y: 62 }, { x: 380, y: -30 }], 2);
   }
   const { x, y, width, height } = await visiblePart(page);
-  expect(x + width).toBeLessThanOrEqual(844.01);
-  expect(y + height).toBeLessThanOrEqual(186.01);
+  expect(x + width).toBeLessThanOrEqual(489.01);
+  expect(y + height).toBeLessThanOrEqual(100.01);
 });
 
 test('the wheel moves sideways while Shift is held', async ({ page }) => {
@@ -105,7 +106,7 @@ test('the wheel moves sideways while Shift is held', async ({ page }) => {
   await ready(page);
   await wheelAt(page, { x: 200, y: 0 }, 4);
   // WebKit can deliver the last turn a moment later. Each turn zooms by the same step.
-  await expect.poll(async () => (await visiblePart(page)).width).toBeCloseTo(1036 / Math.exp(0.24 * 4), 3);
+  await expect.poll(async () => (await visiblePart(page)).width).toBeCloseTo(521 / Math.exp(0.24 * 4), 3);
   const before = await visiblePart(page);
   await page.keyboard.down('Shift');
   await page.mouse.wheel(0, 100);
@@ -126,7 +127,7 @@ test('the buttons zoom, and the small guitar moves the view', async ({ page }) =
   const box = (await overview.boundingBox())!;
   await page.mouse.click(box.x + box.width * 0.25, box.y + box.height / 2);
   const { x, width } = await visiblePart(page);
-  expect(Math.abs(x + width / 2 - (-192 + 1036 * 0.25))).toBeLessThan(12);
+  expect(Math.abs(x + width / 2 - (-32 + 521 * 0.25))).toBeLessThan(12);
 
   await overview.press('ArrowRight');
   expect((await visiblePart(page)).x).toBeGreaterThan(x);
@@ -190,7 +191,7 @@ for (const [screen, viewport] of [
         { from: { x: x + 30, y }, to: { x: x - 50, y } },
       ]);
       const after = await visiblePart(page);
-      expect(after.x).toBeGreaterThan(before.x + 20);
+      expect(after.x).toBeGreaterThan(before.x + 10);
       expect(after.width).toBeCloseTo(before.width);
       await expect.poll(() => sounded(page)).toEqual([]);
 

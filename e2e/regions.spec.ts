@@ -23,12 +23,11 @@ const frets = (first: number, last: number): Point[] => [
 ];
 
 const regions: [string, Point[]][] = [
-  ['Whole guitar', [{ x: -178, y: 0 }, { x: 836, y: 0 }, { x: 716, y: -168 }, { x: 690, y: 168 }]],
+  ['Whole fretboard', [{ x: -28, y: 0 }, ...frets(1, 22)]],
   ['Frets 1–5', frets(1, 5)],
   ['Frets 5–9', frets(5, 9)],
   ['Frets 9–12', frets(9, 12)],
   ['Frets 12–22', frets(12, 22)],
-  ['Pickups', [{ x: 490, y: -42 }, { x: 623, y: 42 }]],
 ];
 
 for (const [screen, viewport] of Object.entries(screens)) {
@@ -53,17 +52,17 @@ for (const [screen, viewport] of Object.entries(screens)) {
     ]);
     expect(overflow).toEqual([0, 0]);
     await openMenu(page, 'bottom');
-    await expect(choiceOf(page, 'Pickups')).toBeInViewport({ ratio: 1 });
+    await expect(choiceOf(page, 'Frets 12–22')).toBeInViewport({ ratio: 1 });
   });
 }
 
 test('zooming or moving away clears the chosen Region', async ({ page }) => {
   await page.goto('/');
   await ready(page);
-  await expect(choiceOf(page, 'Whole guitar')).toBeChecked();
+  await expect(choiceOf(page, 'Whole fretboard')).toBeChecked();
 
   await pick(page, 'Frets 5–9');
-  await expect(choiceOf(page, 'Whole guitar')).not.toBeChecked();
+  await expect(choiceOf(page, 'Whole fretboard')).not.toBeChecked();
   await click(page, { string: 3, fret: 7 });
   await expect.poll(() => sounded(page)).toEqual(['3:7']);
   await expect(choiceOf(page, 'Frets 5–9')).toBeChecked();
@@ -82,6 +81,6 @@ test('the shortcuts are translated', async ({ page }) => {
   await pick(page, 'Português');
   await openMenu(page, 'bottom');
   await expect(page.getByRole('group', { name: 'Parte da guitarra para mostrar' })).toHaveText(
-    /Guitarra inteira.*Casas 1–5.*Casas 5–9.*Casas 9–12.*Casas 12–22.*Captadores/,
+    /Braço inteiro.*Casas 1–5.*Casas 5–9.*Casas 9–12.*Casas 12–22/,
   );
 });

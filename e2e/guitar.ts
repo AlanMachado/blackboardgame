@@ -37,8 +37,8 @@ export async function drag(page: Page, points: { x: number; y: number }[], steps
   await page.mouse.up();
 }
 
-export const above = { x: 560, y: -60 };
-export const below = { x: 560, y: 60 };
+export const above = { x: 484, y: -60 };
+export const below = { x: 484, y: 60 };
 
 /** Drags fingers on a touch screen. Only Chromium lets a test do this. */
 export async function dragFingers(page: Page, fingers: { from: Point; to: Point }[], steps = 8) {

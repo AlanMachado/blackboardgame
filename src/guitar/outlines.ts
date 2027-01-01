@@ -10,6 +10,10 @@ export const headstockOutline =
   'M4 -21.5 C-10 -22 -14 -38 -30 -39 L-140 -45 C-160 -46 -160 -30 -172 -22 C-184 -13 -178 -2 -168 4 ' +
   'C-156 12 -160 46 -140 45 L-30 39 C-14 38 -10 22 4 21.5 Z';
 
+export const pickguardOutline =
+  'M480 -36 L640 -44 C660 -46 668 -62 684 -76 C704 -92 742 -84 758 -104 C772 -124 748 -152 716 -152 ' +
+  'C660 -150 628 -98 566 -103 C520 -107 484 -130 440 -122 C424 -118 424 -106 436 -98 C460 -84 474 -64 480 -36 Z';
+
 /** Where each string ends on the headstock. */
 export const tuningPosts: Record<StringNumber, { x: number; y: number }> = {
   1: { x: -42, y: -25 },

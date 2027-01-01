@@ -105,7 +105,7 @@ test('names the Note, emphasises the framed Region, and clears when the string s
   await expect(detectedName(page)).toHaveText('E');
   expect(await detected(page)).toEqual(['1:0', '2:5', '3:9', '4:14', '5:19']);
   expect(await detected(page, '[data-framed=true]')).toEqual(['2:5', '3:9']);
-  await pick(page, 'Whole guitar');
+  await pick(page, 'Whole fretboard');
   await expect.poll(() => detected(page, '[data-framed=true]')).toHaveLength(5);
   await pick(page, 'Do Re Mi');
   await expect(detectedName(page)).toHaveText('Mi');

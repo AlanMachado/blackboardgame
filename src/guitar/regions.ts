@@ -1,12 +1,10 @@
 import { fretboardHalfWidth, fretX, positionCentre, type Position } from './geometry';
-import { frame, settle, wholeGuitar, type View } from './view';
+import { frame, settle, wholeFretboard, type View } from './view';
 
 const margin = 8;
 
 /** Behind the nut, where open strings are marked. */
 const openStringSpace = 20;
-
-export const pickups = { neck: 507, bridge: 606, halfWidth: 17, halfHeight: 42 };
 
 /** The closest view that still shows this space, whatever the shape of the screen. */
 function viewOf(left: number, right: number, halfHeight: number): View {
@@ -30,24 +28,16 @@ const viewOfFrets = (first: number, last: number) =>
 type Region = {
   id: string;
   view: View;
-  /** The first and last fret in it, with 0 for the open strings. Left out when it is not about frets. */
-  frets?: readonly [number, number];
+  /** The first and last fret in it, with 0 for the open strings. */
+  frets: readonly [number, number];
 };
 
 export const regions = [
-  { id: 'whole', view: wholeGuitar },
+  { id: 'whole', view: wholeFretboard, frets: [0, 22] },
   { id: 'frets1to5', view: viewOfFrets(1, 5), frets: [0, 5] },
   { id: 'frets5to9', view: viewOfFrets(5, 9), frets: [5, 9] },
   { id: 'frets9to12', view: viewOfFrets(9, 12), frets: [9, 12] },
   { id: 'frets12to22', view: viewOfFrets(12, 22), frets: [12, 22] },
-  {
-    id: 'pickups',
-    view: viewOf(
-      pickups.neck - pickups.halfWidth,
-      pickups.bridge + pickups.halfWidth,
-      pickups.halfHeight,
-    ),
-  },
 ] as const satisfies readonly Region[];
 
 /** Close enough to read an Open Chord, which never goes past the 3rd fret. */
@@ -70,7 +60,7 @@ export const regionOf = (view: View): RegionId | undefined =>
 export function isFramed(position: Position, view: View): boolean {
   const id = regionOf(view);
   const region: Region | undefined = regions.find((other) => other.id === id);
-  if (region?.frets) {
+  if (region) {
     const [first, last] = region.frets;
     return position.fret >= first && position.fret <= last;
   }

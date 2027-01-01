@@ -9,10 +9,11 @@ import {
   fretX,
   positionCentre,
   stringNumbers,
+  stringY,
   type Position,
   type StringNumber,
 } from './geometry';
-import { tuningPosts } from './outlines';
+import { frame } from './view';
 
 /** Below this height in pixels, letters stop being readable. */
 const smallestText = 8.5;
@@ -79,22 +80,28 @@ export const rowY = (string: StringNumber, size: number) => (string - 3.5) * siz
 
 type NamesProps = { names: readonly string[]; size: number; tuning: Tuning };
 
-/** The names of the open strings, beside the tuner each one ends at. */
-export const OpenStringNames = memo(function OpenStringNames({ names, size, tuning }: NamesProps) {
+/** Left of where an open string is marked, so that its mark does not cover the name. */
+const openNameX = -24;
+
+type OpenStringNamesProps = { names: readonly string[]; style: NameStyle; tuning: Tuning };
+
+/** The names of the open strings, at the start of each one. */
+export const OpenStringNames = memo(function OpenStringNames({ names, style, tuning }: OpenStringNamesProps) {
+  const size = style.fits ? style.size : style.besideSize;
   return (
-    <g className="string-names" fontSize={size}>
+    <g className="note-names" fontSize={size}>
       {stringNumbers.map((string) => {
-        const { x, y } = tuningPosts[string];
+        const name = noteName(noteAt({ string, fret: 0 }, tuning), names);
         return (
           <text
             key={string}
             data-name-string={string}
             data-name-fret={0}
-            x={x}
-            y={Math.sign(y) * (70 + size / 2)}
+            x={style.fits ? openNameX : frame.x + 2 + textWidth(name, size) / 2}
+            y={style.fits ? stringY(string, 0) : rowY(string, size)}
             dy="0.35em"
           >
-            {noteName(noteAt({ string, fret: 0 }, tuning), names)}
+            {name}
           </text>
         );
       })}
