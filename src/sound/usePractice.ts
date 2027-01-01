@@ -21,6 +21,8 @@ type Options = {
   mode: PracticeMode;
   /** In beats per minute. */
   pace: number;
+  /** Whether the guitar sounds along with the Metronome, or only the Metronome does. */
+  guitarSounds: boolean;
   tuning: Tuning;
   clock: Clock;
   /** Books a sound, and returns what marks it on the guitar. */
@@ -29,7 +31,7 @@ type Options = {
 };
 
 /** Leads the Player through an Exercise, over and over with the Metronome or once at Own Pace. */
-export function usePractice({ id, mode, pace, tuning, clock, schedule, silence }: Options) {
+export function usePractice({ id, mode, pace, guitarSounds, tuning, clock, schedule, silence }: Options) {
   const steps = useMemo(() => stepsOf(id), [id]);
   /** Changes each time the Exercise starts over at Own Pace. */
   const [round, setRound] = useState(0);
@@ -45,6 +47,13 @@ export function usePractice({ id, mode, pace, tuning, clock, schedule, silence }
     secondsPerBeat.current = 60 / pace;
   }, [pace]);
 
+  // Also read at every beat, so the guitar can come and go without losing the rhythm.
+  const withGuitar = useRef(guitarSounds);
+  useEffect(() => {
+    withGuitar.current = guitarSounds;
+    if (!guitarSounds) silence();
+  }, [guitarSounds, silence]);
+
   useEffect(() => {
     if (!started || mode !== 'metronome') return;
     setCountIn(countInBeats);
@@ -55,11 +64,12 @@ export function usePractice({ id, mode, pace, tuning, clock, schedule, silence }
         const index = (beat - countInBeats) % steps.length;
         clock.tick(at, beat === 0 || index === 0);
         if (index < 0) return () => setCountIn(countInBeats - beat);
-        const mark = schedule(steps[index]!.position, at);
+        const mark = withGuitar.current ? schedule(steps[index]!.position, at) : undefined;
         return () => {
           setCountIn(undefined);
           setCurrent(index);
-          mark();
+          // The guitar may have been silenced since this beat was booked.
+          if (withGuitar.current) mark?.();
         };
       },
     );

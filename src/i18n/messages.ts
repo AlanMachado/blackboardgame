@@ -221,6 +221,7 @@ const en = {
     pace: 'Beats per minute',
     slower: 'Slower',
     faster: 'Faster',
+    guitarSounds: 'Guitar sound',
   },
   frettingFingers: {
     1: 'Index',
@@ -528,6 +529,7 @@ const ptBR: Messages = {
     pace: 'Batidas por minuto',
     slower: 'Mais devagar',
     faster: 'Mais rápido',
+    guitarSounds: 'Som da guitarra',
   },
   frettingFingers: { 1: 'Indicador', 2: 'Médio', 3: 'Anelar', 4: 'Mindinho' },
   exercises: {
