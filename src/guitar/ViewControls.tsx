@@ -5,7 +5,7 @@ import type { Messages } from '../i18n/messages';
 import type { Point } from './geometry';
 import { bodyOutline, headstockOutline } from './outlines';
 import { regionOf, regions } from './regions';
-import { frame, guitarPointAt, maxZoom, moveBy, settle, wholeGuitar, zoomAt, type View } from './view';
+import { frame, guitarPointAt, maxZoom, moveBy, settle, wholeFretboard, zoomAt, type View } from './view';
 
 const buttonStep = 1.5;
 const viewBox = `${frame.x} ${frame.y} ${frame.width} ${frame.height}`;
@@ -18,7 +18,7 @@ type Props = {
   changeView: (change: (view: View) => View) => void;
 };
 
-/** Zoom buttons, shortcuts to each Region, and a small guitar that shows and moves the visible part. */
+/** Zoom buttons, shortcuts to each Region, and a small Fretboard that shows and moves the visible part. */
 export function ViewControls({ text, view, visibleRatio, changeView }: Props) {
   const grabbedAt = useRef<Point | undefined>(undefined);
 
@@ -31,7 +31,7 @@ export function ViewControls({ text, view, visibleRatio, changeView }: Props) {
   );
 
   const pointOn = (event: PointerEvent<SVGSVGElement>) =>
-    guitarPointAt(wholeGuitar, event.currentTarget.getBoundingClientRect(), {
+    guitarPointAt(wholeFretboard, event.currentTarget.getBoundingClientRect(), {
       x: event.clientX,
       y: event.clientY,
     });
@@ -135,7 +135,7 @@ export function ViewControls({ text, view, visibleRatio, changeView }: Props) {
           value={regionOf(view)}
           onChange={(chosen) => changeView(() => regions.find(({ id }) => id === chosen)!.view)}
         />
-        <Explanation text={text} entries={[text.terms.fret, text.terms.openString, text.terms.pickup]} opens="above" />
+        <Explanation text={text} entries={[text.terms.fret, text.terms.openString]} opens="above" />
       </div>
     </div>
   );

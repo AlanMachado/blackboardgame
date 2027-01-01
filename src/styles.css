@@ -32,6 +32,7 @@ body {
 }
 
 #root {
+  overflow: clip;
   display: grid;
   grid-template-rows: minmax(0, 1fr);
   height: 100dvh;
@@ -250,6 +251,8 @@ main p {
 
 .virtual-guitar {
   display: block;
+  /* The body runs off the screen, not off the space between the Menus. */
+  overflow: visible;
   width: 100%;
   height: 100%;
   /* Dragging Strums instead of scrolling or selecting. */
@@ -358,7 +361,7 @@ main p {
 .overview-visible {
   fill: none;
   stroke: var(--ink);
-  stroke-width: 18;
+  stroke-width: 9;
 }
 
 .with-explanation {
@@ -1190,7 +1193,8 @@ main p {
 
   .turn-sideways {
     display: block;
-    margin-top: 0.75rem;
+    position: relative;
+    margin-block: 0.75rem 1.5rem;
   }
 }
 
@@ -1374,7 +1378,6 @@ main p {
 }
 
 .note-names,
-.string-names,
 .sounded-name {
   font-weight: 600;
   text-anchor: middle;
@@ -1477,10 +1480,6 @@ main p {
 
 .picking-marks [data-picking-now='true'] text {
   fill: #14100f;
-}
-
-.string-names {
-  fill: var(--ink);
 }
 
 .sounded-name rect {

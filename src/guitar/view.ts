@@ -1,16 +1,19 @@
 import type { Point } from './geometry';
 
-/** The space around the whole Virtual Guitar, in the same millimetres as its geometry. */
-export const frame = { x: -192, y: -186, width: 1036, height: 372 };
+/**
+ * The space around the Fretboard, in the same millimetres as its geometry. The headstock and the
+ * body continue past it, so the Fretboard can fill the width of the screen.
+ */
+export const frame = { x: -32, y: -100, width: 521, height: 200 };
 
-export const maxZoom = 8;
+export const maxZoom = 4;
 
 /** What part of the guitar is shown: the middle of it, and how many times it is enlarged. */
 export type View = { zoom: number; x: number; y: number };
 
 type Box = { left: number; top: number; width: number; height: number };
 
-export const wholeGuitar: View = {
+export const wholeFretboard: View = {
   zoom: 1,
   x: frame.x + frame.width / 2,
   y: frame.y + frame.height / 2,
@@ -18,7 +21,7 @@ export const wholeGuitar: View = {
 
 const between = (low: number, value: number, high: number) => Math.min(high, Math.max(low, value));
 
-/** Keeps the zoom within limits and the view inside the frame, so the guitar cannot get lost. */
+/** Keeps the zoom within limits and the view inside the frame, so the Fretboard cannot get lost. */
 export function settle({ zoom, x, y }: View): View {
   const settled = between(1, zoom, maxZoom);
   const halfWidth = frame.width / settled / 2;

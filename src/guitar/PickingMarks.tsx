@@ -3,8 +3,6 @@ import { stringY } from './geometry';
 import { rowY, textWidth } from './NoteNames';
 import { frame, type View } from './view';
 
-/** Between the pickups, where the picking hand usually rests. */
-const pickingX = 556;
 const largest = 6.4;
 
 type Props = {
@@ -25,9 +23,9 @@ export function PickingMarks({ picks, current, fingerNames, view, pixelsPerMilli
   const width =
     Math.max(...Object.values(fingerNames).map((name) => textWidth(name, size))) + size * 1.1;
   const height = size * 1.18;
-  // While the view is somewhere else, the names wait at its edge, where the Player can see them.
+  // On the side of the picking hand, whatever part is shown.
   const visibleRight = view.x + frame.width / view.zoom / 2;
-  const x = Math.min(pickingX, visibleRight - width / 2 - size * 0.6);
+  const x = visibleRight - width / 2 - size * 0.6;
 
   return (
     <g className="picking-marks">

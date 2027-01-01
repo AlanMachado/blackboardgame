@@ -86,7 +86,7 @@ type Props = {
   changeView: (change: (view: View) => View) => void;
 };
 
-/** The guitar from the front, headstock on the left (ADR 0002). */
+/** The guitar from the front, headstock on the left, seen around its Fretboard (ADR 0002). */
 export function VirtualGuitar({
   description,
   tuning,
@@ -126,7 +126,7 @@ export function VirtualGuitar({
         (everyName ? (
           <EveryName tuning={tuning} names={shownNames.names} size={shownNames.style.size} scale={scale} chord={chord} />
         ) : (
-          <OpenStringNames tuning={tuning} names={shownNames.names} size={shownNames.style.besideSize} />
+          <OpenStringNames tuning={tuning} names={shownNames.names} style={shownNames.style} />
         ))}
       {scale && (
         <ScaleMarks

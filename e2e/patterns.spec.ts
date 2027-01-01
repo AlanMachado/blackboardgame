@@ -148,7 +148,7 @@ for (const [screen, viewport] of Object.entries({
     await page.keyboard.press('Escape');
     await play(page);
 
-    for (const region of ['Casas 1–5', 'Guitarra inteira', 'Captadores']) {
+    for (const region of ['Casas 1–5', 'Braço inteiro', 'Casas 12–22']) {
       await pick(page, region);
       const labels = page.locator('.picking-marks text');
       await expect(labels).toHaveText(['polegar', 'indicador', 'médio', 'anelar']);

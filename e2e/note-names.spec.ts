@@ -30,7 +30,7 @@ test('names only open strings and what is played until the Player asks for all n
   await expect(everyNote(page)).not.toBeChecked();
   await expect(names(page)).toHaveText(['E', 'B', 'G', 'D', 'A', 'E']);
 
-  for (const region of ['Whole guitar', 'Frets 5–9']) {
+  for (const region of ['Whole fretboard', 'Frets 5–9']) {
     await pick(page, region);
     await click(page, { string: 3, fret: 7 });
     await expect(page.locator('.sounded-name')).toHaveText('D');
@@ -72,7 +72,7 @@ for (const [screen, viewport] of Object.entries({
     await page.goto('/');
     await pick(page, 'Do Re Mi');
     await nameEveryNote(page);
-    for (const region of ['Whole guitar', 'Frets 1–5', 'Frets 5–9', 'Frets 9–12', 'Frets 12–22']) {
+    for (const region of ['Whole fretboard', 'Frets 1–5', 'Frets 5–9', 'Frets 9–12', 'Frets 12–22']) {
       await pick(page, region);
       const drawn = await page.locator('[data-name-string]').evaluateAll((marks) =>
         marks.map((mark) => {
@@ -89,7 +89,7 @@ for (const [screen, viewport] of Object.entries({
         }),
       );
       expect(drawn.length, region).toBeGreaterThanOrEqual(6);
-      if (region !== 'Whole guitar') expect(drawn.length, region).toBe(6 * 23);
+      if (region !== 'Whole fretboard') expect(drawn.length, region).toBe(6 * 23);
       expect(Math.min(...drawn.map(({ size }) => size)), region).toBeGreaterThanOrEqual(8.5);
       const collisions = drawn.flatMap((a, index) =>
         drawn

@@ -15,7 +15,6 @@ import bodyPaint from './paint/body.webp';
 import fretboardPaint from './paint/fretboard.webp';
 import headstockPaint from './paint/headstock.webp';
 import shadowPaint from './paint/shadow.webp';
-import { pickups } from './regions';
 
 /** Drawn a little thicker than real strings so the thin ones survive on a phone. */
 export const stringThickness: Record<StringNumber, number> = {
@@ -32,6 +31,8 @@ const isWound = (string: StringNumber) => string >= 4;
 const singleInlays = [3, 5, 7, 9, 15, 17, 19, 21];
 
 const saddleX = scaleLength;
+
+const pickups = { neck: 507, bridge: 606, halfWidth: 17, halfHeight: 42 };
 
 const nut = fretboardHalfWidth(0);
 const fretboardOutline = `M0 ${-nut} L${fretboardEnd} ${-fretboardHalfWidth(fretboardEnd)} V${fretboardHalfWidth(fretboardEnd)} L0 ${nut} Z`;

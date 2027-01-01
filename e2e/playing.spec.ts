@@ -104,7 +104,7 @@ test('the mark goes away when the Note has rung out', async ({ page }) => {
 test('clicking a string over the body plays it open', async ({ page }) => {
   await page.goto('/');
   await ready(page);
-  const { x, y } = await pointAt(page, { x: 560, y: -4.5 });
+  const { x, y } = await pointAt(page, { x: 484, y: -4.5 });
   await page.mouse.click(x, y);
   await expect.poll(() => sounded(page)).toEqual(['3:0']);
 });

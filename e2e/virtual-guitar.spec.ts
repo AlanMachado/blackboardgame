@@ -14,7 +14,7 @@ const screens = {
 };
 
 for (const [name, viewport] of Object.entries(screens)) {
-  test(`shows the whole guitar without scrolling on a ${name}`, async ({ page }) => {
+  test(`fills the width with the whole Fretboard, without scrolling, on a ${name}`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.goto('/');
 
@@ -28,19 +28,20 @@ for (const [name, viewport] of Object.entries(screens)) {
     }));
     expect(overflow).toEqual({ overflowX: 0, overflowY: 0 });
 
-    // The drawing must fit inside its own frame, or its edges would be cut off.
-    const cropped = await guitar(page).evaluate((element) => {
+    const fretboard = (await page.locator('.binding').boundingBox())!;
+    expect(fretboard.x).toBeGreaterThan(0);
+    expect(fretboard.x + fretboard.width).toBeLessThan(viewport.width);
+    expect(fretboard.width / viewport.width).toBeGreaterThan(0.9);
+
+    // The guitar goes on past both sides of the screen.
+    const drawn = await guitar(page).evaluate((element) => {
       const svg = element as unknown as SVGSVGElement;
-      const drawn = svg.getBBox();
-      const frame = svg.viewBox.baseVal;
-      return (
-        drawn.x < frame.x ||
-        drawn.y < frame.y ||
-        drawn.x + drawn.width > frame.x + frame.width ||
-        drawn.y + drawn.height > frame.y + frame.height
-      );
+      const { x, width } = svg.getBBox();
+      const { a, e } = svg.getScreenCTM()!;
+      return { left: x * a + e, right: (x + width) * a + e };
     });
-    expect(cropped).toBe(false);
+    expect(drawn.left).toBeLessThan(0);
+    expect(drawn.right).toBeGreaterThan(viewport.width);
   });
 }
 
@@ -56,7 +57,7 @@ test('switches every text between English and Brazilian Portuguese', async ({ pa
   await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
   await expect(page.getByRole('group', { name: 'Idioma' })).toBeVisible();
   for (const mode of ['Claro', 'Escuro']) await expect(page.getByRole('radio', { name: mode })).toBeVisible();
-  await expect(guitar(page)).toHaveAccessibleName(/^Vista frontal da guitarra inteira/);
+  await expect(guitar(page)).toHaveAccessibleName(/^Vista frontal do braço de uma guitarra/);
 });
 
 test('switches between light and dark mode', async ({ page }) => {

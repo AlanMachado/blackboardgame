@@ -29,7 +29,7 @@ One string at one fret, counting the open string as fret 0. Different Positions 
 _Avoid_: Cell, spot, box
 
 **Region**:
-A named part of the Virtual Guitar the view can be framed on, such as frets 5 to 9 or the pickups.
+A named part of the Virtual Guitar the view can be framed on, such as frets 5 to 9.
 _Avoid_: Zone, area, section
 
 **Menu**:

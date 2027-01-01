@@ -5,7 +5,7 @@ import { Explanation } from './Explanation';
 import type { Position } from './guitar/geometry';
 import { nameStyleFor } from './guitar/NoteNames';
 import { openChordView } from './guitar/regions';
-import { frame, pixelsPerMillimetre, wholeGuitar } from './guitar/view';
+import { frame, pixelsPerMillimetre, wholeFretboard } from './guitar/view';
 import { ViewControls } from './guitar/ViewControls';
 import { VirtualGuitar } from './guitar/VirtualGuitar';
 import { localeNames, locales, messages } from './i18n/messages';
@@ -43,9 +43,12 @@ function useStageSize() {
   return { stage, size };
 }
 
+/** In pixels per millimetre. A laptop shows the whole Fretboard larger than this. */
+const readableFingers = 2.3;
+
 export function App() {
   const { settings, choose } = useSettings();
-  const [view, changeView] = useState(wholeGuitar);
+  const [view, changeView] = useState(wholeFretboard);
   const [scale, setScale] = useState<Scale>();
   const [chord, setChord] = useState<OpenChord>();
   const { stage, size } = useStageSize();
@@ -118,8 +121,10 @@ export function App() {
             holdChord(next);
             if (!next) return;
             setScale(undefined);
-            // From far away the finger numbers are too small to read.
-            changeView((current) => (current === wholeGuitar ? openChordView : current));
+            // On a small screen the finger numbers are too small to read from far away.
+            if (view === wholeFretboard && pixelsPerMillimetre(view, size) < readableFingers) {
+              changeView(openChordView);
+            }
           }}
         />
         {chord && (

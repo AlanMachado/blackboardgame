@@ -8,7 +8,7 @@ async function hold(page: Page, name: string) {
   await pick(page, name);
 }
 
-/** The view is framed on the first frets, so Strum there. */
+/** On a part of the neck that is shown from near or far. */
 const strumOnNeck = (page: Page) =>
   drag(page, [
     { x: fretX(4) + 10, y: -45 },
@@ -46,7 +46,7 @@ test('a Strum sounds exactly the chord, on the neck or over the body', async ({ 
   await strumOnNeck(page);
   await expect.poll(async () => (await sounded(page)).sort()).toEqual(shape);
 
-  await pick(page, 'Whole guitar');
+  await pick(page, 'Whole fretboard');
   await drag(page, [below, above]);
   await expect.poll(async () => (await sounded(page)).sort()).toEqual(shape);
 });
@@ -70,7 +70,7 @@ test('clearing the chord returns the strings to their open Notes', async ({ page
   await hold(page, 'G major');
   await hold(page, 'No chord');
   await expect(page.locator('[data-chord-string]')).toHaveCount(0);
-  await pick(page, 'Whole guitar');
+  await pick(page, 'Whole fretboard');
   await drag(page, [above, below]);
   await expect.poll(async () => (await sounded(page)).sort()).toEqual(['1:0', '2:0', '3:0', '4:0', '5:0', '6:0']);
 });
