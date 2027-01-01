@@ -4,19 +4,21 @@ import { ChordPicker } from './ChordPicker';
 import { Explanation } from './Explanation';
 import type { Position } from './guitar/geometry';
 import { nameStyleFor } from './guitar/NoteNames';
-import { openChordView } from './guitar/regions';
+import { exerciseView, openChordView } from './guitar/regions';
 import { frame, pixelsPerMillimetre, wholeFretboard } from './guitar/view';
 import { ViewControls } from './guitar/ViewControls';
 import { VirtualGuitar } from './guitar/VirtualGuitar';
 import { localeNames, locales, messages } from './i18n/messages';
 import { heldPosition, openChordsIn, type OpenChord } from './music/chords';
 import { letters, noteNamings } from './music/noteNames';
+import { firstPace, stepsOf, type ExerciseId } from './music/exercises';
 import type { Scale } from './music/scales';
 import type { PatternId, Speed } from './music/patterns';
 import { isStandard, standardTuning, type Tuning } from './music/tuning';
 import { Panel } from './Panel';
 import { PatternControls, StopPattern } from './PatternControls';
 import { PedalButton, PedalPanel } from './PedalPanel';
+import { PracticeGuide, PracticePanel } from './Practice';
 import { Menu } from './Menu';
 import { languageIcon, localeIcons, themeIcons } from './icons';
 import { RealGuitarPanel, RealGuitarStatus } from './RealGuitarPanel';
@@ -27,6 +29,7 @@ import { useSettings } from './settings/useSettings';
 import { valuesOf, type PresetId } from './sound/presets';
 import { usePattern } from './sound/usePattern';
 import { usePlaying } from './sound/usePlaying';
+import { usePractice, type PracticeMode } from './sound/usePractice';
 import { useRealGuitar } from './sound/useRealGuitar';
 
 function useStageSize() {
@@ -64,8 +67,12 @@ export function App() {
     setTuning(next);
     setChord((held) => held && openChordsIn(next).find(({ id }) => id === held.id));
   };
+  const [exerciseId, setExerciseId] = useState<ExerciseId>('crossing');
+  const [mode, setMode] = useState<PracticeMode>('metronome');
+  const [pace, setPace] = useState(firstPace);
+  const practice = usePractice({ id: exerciseId, mode, pace, tuning, clock, schedule, silence });
   // The Tuning belongs to the guitar that is connected.
-  const realGuitar = useRealGuitar(() => changeTuning(standardTuning));
+  const realGuitar = useRealGuitar(() => changeTuning(standardTuning), practice.heard);
   const [pedalOpen, setPedalOpen] = useState(false);
   const [preset, setPreset] = useState<PresetId>('clean');
   useEffect(
@@ -77,7 +84,8 @@ export function App() {
   const pattern = usePattern({ id: patternId, chord, speed, clock, schedule, silence });
   const text = messages[settings.locale];
   const namesFor = { letters, solfege: text.solfege };
-  const shownNames = settings.showNoteNames
+  // The marks of an Exercise have finger numbers where the names would be.
+  const shownNames = settings.showNoteNames && !practice.started
     ? {
         names: namesFor[settings.noteNaming],
         style: nameStyleFor(pixelsPerMillimetre(view, size)),
@@ -95,7 +103,25 @@ export function App() {
   /** With a chord held, a string sounds its part of the chord wherever it is played. */
   const playHeld = (position: Position) => {
     const held = chord ? heldPosition(chord, position.string) : position;
-    if (held) play(held);
+    if (!held) return;
+    play(held);
+    practice.played(held);
+  };
+
+  /** Shows the whole Exercise, and closer on a screen too small to read it from far away. */
+  const frameExercise = (id: ExerciseId) => {
+    const scale = pixelsPerMillimetre(wholeFretboard, size);
+    const positions = stepsOf(id).map(({ position }) => position);
+    changeView(
+      scale < readableFingers ? exerciseView(positions, readableFingers / scale) : wholeFretboard,
+    );
+  };
+
+  const startPractice = () => {
+    holdChord(undefined);
+    setScale(undefined);
+    frameExercise(exerciseId);
+    practice.start();
   };
 
   return (
@@ -108,7 +134,9 @@ export function App() {
           scale={scale}
           onChange={(next) => {
             setScale(next);
-            if (next) holdChord(undefined);
+            if (!next) return;
+            holdChord(undefined);
+            practice.stop();
           }}
         />
         <ChordPicker
@@ -120,6 +148,7 @@ export function App() {
           onChange={(next) => {
             holdChord(next);
             if (!next) return;
+            practice.stop();
             setScale(undefined);
             // On a small screen the finger numbers are too small to read from far away.
             if (view === wholeFretboard && pixelsPerMillimetre(view, size) < readableFingers) {
@@ -138,6 +167,18 @@ export function App() {
             onStart={soundStatus === 'ready' ? pattern.start : undefined}
           />
         )}
+        <PracticePanel
+          text={text}
+          id={exerciseId}
+          onChoose={(id) => {
+            setExerciseId(id);
+            if (practice.started) frameExercise(id);
+          }}
+          mode={mode}
+          onChangeMode={setMode}
+          started={practice.started}
+          onStart={soundStatus === 'ready' ? startPractice : undefined}
+        />
         <Panel name="notes" label={text.noteNames}>
           <div className="with-explanation">
             <ChoiceGroup
@@ -221,7 +262,9 @@ export function App() {
             shownNames={shownNames}
             scale={scale}
             chord={chord}
-            detected={realGuitar.note}
+            // An Exercise already shows where to play, so the other places would only confuse.
+            detected={practice.started ? undefined : realGuitar.note}
+            exercise={practice.started ? practice : undefined}
             picking={
               pattern.started
                 ? {
@@ -243,6 +286,15 @@ export function App() {
             guitar={realGuitar}
             tuning={tuning}
           />
+          {practice.started && (
+            <PracticeGuide
+              text={text}
+              mode={mode}
+              practice={practice}
+              pace={pace}
+              onChangePace={setPace}
+            />
+          )}
           {pattern.started && <StopPattern text={text} onStop={pattern.stop} />}
           {pedalOpen && (
             <PedalPanel

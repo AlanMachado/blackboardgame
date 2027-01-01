@@ -207,6 +207,19 @@ export class SoundEngine {
     source.start(start, recording.start);
   }
 
+  /** Books one short click of the Metronome, which does not go through the Pedal. */
+  tick(at: number, accented: boolean): void {
+    const { context } = this.#audio();
+    const source = new OscillatorNode(context, { frequency: accented ? 1760 : 1175 });
+    const volume = new GainNode(context, { gain: 0 });
+    source.connect(volume).connect(this.#master!);
+    volume.gain.setValueAtTime(accented ? 0.5 : 0.3, at);
+    volume.gain.exponentialRampToValueAtTime(0.001, at + 0.05);
+    source.onended = () => volume.disconnect();
+    source.start(at);
+    source.stop(at + 0.06);
+  }
+
   /** Silences a string right away. */
   stop(string: StringNumber): void {
     this.#silence(string, this.#audio().context.currentTime);

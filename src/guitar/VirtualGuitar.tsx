@@ -18,6 +18,8 @@ import type { Pick as Picked, PickingFinger } from '../music/patterns';
 import { PickingMarks } from './PickingMarks';
 import { Drawing, stringThickness } from './Drawing';
 import { DetectedMarks } from './DetectedMarks';
+import { ExerciseMarks } from './ExerciseMarks';
+import type { ExerciseStep } from '../music/exercises';
 import { useGestures } from './useGestures';
 import { viewBoxOf, type View } from './view';
 
@@ -78,6 +80,8 @@ type Props = {
         pixelsPerMillimetre: number;
       }
     | undefined;
+  /** The Exercise being practised, if any, and which of its steps to play now. */
+  exercise: { steps: readonly ExerciseStep[]; current: number | undefined } | undefined;
   /** Left out while the guitar cannot be played yet. */
   onPlay?: (position: Position) => void;
   /** The last press turned out to be the start of a pinch. */
@@ -96,6 +100,7 @@ export function VirtualGuitar({
   chord,
   detected,
   picking,
+  exercise,
   onPlay,
   onTakeBack,
   view,
@@ -103,6 +108,9 @@ export function VirtualGuitar({
 }: Props) {
   const svg = useRef<SVGSVGElement>(null);
   const everyName = shownNames !== undefined && shownNames.every && shownNames.style.fits;
+  /** An Exercise marks its own Positions. */
+  const isInExercise = ({ string, fret }: Position) =>
+    exercise?.steps.some(({ position }) => position.string === string && position.fret === fret);
   const gestures = useGestures({ svg, view, changeView, onPlay, onTakeBack });
 
   return (
@@ -114,7 +122,7 @@ export function VirtualGuitar({
       aria-label={description}
       data-zoomed={view.zoom > 1}
       data-every-name={everyName}
-      data-marked={scale !== undefined || chord !== undefined}
+      data-marked={scale !== undefined || chord !== undefined || exercise !== undefined}
       {...gestures}
     >
       <Drawing />
@@ -155,7 +163,7 @@ export function VirtualGuitar({
             ))}
         </>
       ) : (
-        sounded.map((position) => (
+        sounded.filter((position) => !isInExercise(position)).map((position) => (
           <SoundedMark key={position.id} position={position} tuning={tuning} shownNames={shownNames} />
         ))
       )}
@@ -168,6 +176,7 @@ export function VirtualGuitar({
           size={shownNames?.style.size ?? 0}
         />
       )}
+      {exercise && <ExerciseMarks {...exercise} />}
       {picking && <PickingMarks {...picking} view={view} />}
       <path className="beside-strings" d={besideStringsOutline} />
       <path className="playable" data-ready={onPlay !== undefined} d={playableOutline} />

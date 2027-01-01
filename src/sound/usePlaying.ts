@@ -9,7 +9,7 @@ import { SoundEngine } from './soundEngine';
 export type SoundStatus = 'loading' | 'ready' | 'failed';
 
 /** The clock that sounds are booked on. */
-export type Clock = Pick<SoundEngine, 'now' | 'untilHeard' | 'wake'>;
+export type Clock = Pick<SoundEngine, 'now' | 'untilHeard' | 'wake' | 'tick'>;
 
 /** Every sound goes through this one engine, so that both guitars can share the Pedal. */
 export const engine = new SoundEngine();

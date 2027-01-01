@@ -351,3 +351,24 @@ for (const [name, changes] of [
     await expect(page.locator('.ask')).toHaveText(name);
   });
 }
+
+test('an Exercise at Own Pace follows what the Real Guitar plays', async ({ page }) => {
+  await plugIn(page);
+  await connect(page);
+  await page.keyboard.press('Escape');
+  await pick(page, 'At my pace');
+  await openPanel(page, 'practice');
+  await page.getByRole('button', { name: 'Start exercise' }).click();
+  const now = page.locator('[data-exercise-now=true]');
+  await expect(now).toHaveAttribute('data-exercise-string', '6');
+  // A wrong Note changes nothing.
+  await pluck(page, 'G4');
+  await expect(detectedName(page)).toHaveText('G');
+  await expect(now).toHaveAttribute('data-exercise-string', '6');
+  for (const [file, next] of [['E2', '5'], ['A2', '4'], ['D3', '3'], ['G3', '2'], ['B3', '1'], ['E4', '2'], ['B3', '3'], ['G3', '4'], ['D3', '5']] as const) {
+    await pluck(page, file);
+    await expect(now).toHaveAttribute('data-exercise-string', next);
+  }
+  await pluck(page, 'A2');
+  await expect(page.locator('.practice-guide')).toContainText('Notes per minute');
+});
