@@ -70,7 +70,17 @@ export function App() {
   const [exerciseId, setExerciseId] = useState<ExerciseId>('crossing');
   const [mode, setMode] = useState<PracticeMode>('metronome');
   const [pace, setPace] = useState(firstPace);
-  const practice = usePractice({ id: exerciseId, mode, pace, tuning, clock, schedule, silence });
+  const [guitarSounds, setGuitarSounds] = useState(true);
+  const practice = usePractice({
+    id: exerciseId,
+    mode,
+    pace,
+    guitarSounds,
+    tuning,
+    clock,
+    schedule,
+    silence,
+  });
   // The Tuning belongs to the guitar that is connected.
   const realGuitar = useRealGuitar(() => changeTuning(standardTuning), practice.heard);
   const [pedalOpen, setPedalOpen] = useState(false);
@@ -293,6 +303,8 @@ export function App() {
               practice={practice}
               pace={pace}
               onChangePace={setPace}
+              guitarSounds={guitarSounds}
+              onChangeGuitarSounds={setGuitarSounds}
             />
           )}
           {pattern.started && <StopPattern text={text} onStop={pattern.stop} />}

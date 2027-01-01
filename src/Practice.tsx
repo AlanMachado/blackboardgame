@@ -3,6 +3,7 @@ import { ChoiceGroup } from './ChoiceGroup';
 import type { Messages } from './i18n/messages';
 import { exerciseIds, fastest, paceStep, slowest, type ExerciseId } from './music/exercises';
 import { Panel } from './Panel';
+import { Switch } from './Switch';
 import { practiceModes, type PracticeMode, type usePractice } from './sound/usePractice';
 
 type PanelProps = {
@@ -66,10 +67,13 @@ type GuideProps = {
   practice: ReturnType<typeof usePractice>;
   pace: number;
   onChangePace: (pace: number) => void;
+  guitarSounds: boolean;
+  onChangeGuitarSounds: (on: boolean) => void;
 };
 
 /** What to play now, large enough to read from behind a guitar. */
-export function PracticeGuide({ text, mode, practice, pace, onChangePace }: GuideProps) {
+export function PracticeGuide(props: GuideProps) {
+  const { text, mode, practice, pace, onChangePace, guitarSounds, onChangeGuitarSounds } = props;
   const { steps, current, countIn, result, again, stop } = practice;
   const step = current === undefined ? undefined : steps[current];
   const words = text.practice;
@@ -117,31 +121,34 @@ export function PracticeGuide({ text, mode, practice, pace, onChangePace }: Guid
         </button>
       )}
       {mode === 'metronome' && (
-        <div className="practice-pace" role="group" aria-label={words.pace}>
-          <button
-            type="button"
-            className="secondary"
-            aria-label={words.slower}
-            title={words.slower}
-            disabled={pace <= slowest}
-            onClick={() => onChangePace(pace - paceStep)}
-          >
-            −
-          </button>
-          <output>
-            <strong>{pace}</strong> bpm
-          </output>
-          <button
-            type="button"
-            className="secondary"
-            aria-label={words.faster}
-            title={words.faster}
-            disabled={pace >= fastest}
-            onClick={() => onChangePace(pace + paceStep)}
-          >
-            +
-          </button>
-        </div>
+        <>
+          <div className="practice-pace" role="group" aria-label={words.pace}>
+            <button
+              type="button"
+              className="secondary"
+              aria-label={words.slower}
+              title={words.slower}
+              disabled={pace <= slowest}
+              onClick={() => onChangePace(pace - paceStep)}
+            >
+              −
+            </button>
+            <output>
+              <strong>{pace}</strong> bpm
+            </output>
+            <button
+              type="button"
+              className="secondary"
+              aria-label={words.faster}
+              title={words.faster}
+              disabled={pace >= fastest}
+              onClick={() => onChangePace(pace + paceStep)}
+            >
+              +
+            </button>
+          </div>
+          <Switch label={words.guitarSounds} on={guitarSounds} onChange={onChangeGuitarSounds} />
+        </>
       )}
     </section>
   );

@@ -66,6 +66,27 @@ test('counts to four, then plays one Note on each click, at a pace that can chan
   expect((await logOf(page)).clicks).toHaveLength(booked);
 });
 
+test('the guitar can be silenced, leaving the Metronome and the marks', async ({ page }) => {
+  await record(page);
+  await page.goto('/');
+  await ready(page);
+  await start(page);
+  const guitar = guide(page).getByRole('switch', { name: 'Guitar sound' });
+  await expect(guitar).toBeChecked();
+  await expect.poll(async () => (await logOf(page)).strings.length, { timeout: 8000 }).toBeGreaterThan(0);
+  await guitar.uncheck();
+  await expect.poll(() => sounded(page)).toEqual([]);
+  const before = await logOf(page);
+  await expect.poll(async () => (await logOf(page)).marks.length).toBeGreaterThan(before.marks.length + 1);
+  const after = await logOf(page);
+  expect(after.strings).toHaveLength(before.strings.length);
+  expect(after.clicks.length).toBeGreaterThan(before.clicks.length);
+  expect(await sounded(page)).toEqual([]);
+
+  await guitar.check();
+  await expect.poll(async () => (await logOf(page)).strings.length).toBeGreaterThan(before.strings.length);
+});
+
 test('at Own Pace, waits for each Note and tells how fast it went', async ({ page }) => {
   await page.goto('/');
   await ready(page);
