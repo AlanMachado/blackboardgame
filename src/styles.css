@@ -1,21 +1,24 @@
-/* The stage behind the guitar changes with the mode; the guitar itself does not. */
+/*
+ * The stage behind the guitar changes with the mode; the guitar itself does not. The guitar is amber,
+ * red and brown, so the stage is the blue-green across from them on the colour wheel, and quieter.
+ */
 :root {
   color-scheme: light;
-  --stage: #f7d98c;
-  --ink: #18304b;
-  --on-ink: #fff6df;
+  --stage: #c3dde0;
+  --ink: #15323c;
+  --on-ink: #f6fbfa;
 
-  --lacquer: #3f9c93;
-  --rosewood: #3a2320;
+  --maple: #e3c08a;
+  --rosewood: #41291f;
   --ivory: #f8efd9;
   --black-plastic: #1d1f26;
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --stage: #3b2547;
-  --ink: #fbe7bd;
-  --on-ink: #2d1a38;
+  --stage: #14343f;
+  --ink: #f7e6c6;
+  --on-ink: #14313b;
 }
 
 * {
@@ -577,7 +580,7 @@ main p {
   height: 0.75rem;
   border: 2px solid currentColor;
   border-radius: 0.5rem;
-  background: linear-gradient(var(--lacquer), var(--lacquer)) no-repeat 0 0 /
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 0 /
     calc(var(--level, 0) * 100%) 100%;
 }
 
@@ -1360,12 +1363,16 @@ main p {
 
 /* Seen only until the wood has loaded. */
 .wood-below {
-  fill: var(--lacquer);
+  fill: #2b1411;
+}
+
+.wood-below.pale {
+  fill: var(--maple);
 }
 
 .wood-edge {
   fill: none;
-  stroke: #04191c;
+  stroke: #150d09;
   stroke-opacity: 0.85;
   stroke-width: 0.9;
 }
@@ -1459,17 +1466,11 @@ main p {
   fill: var(--rosewood);
 }
 
-.binding {
+/* The side of the wood, which turns away from the light. */
+.fretboard-edge {
   fill: none;
-  stroke: #eadfc2;
-  stroke-width: 1.5;
-}
-
-.binding-shade {
-  fill: none;
-  stroke: #0a0504;
-  stroke-opacity: 0.55;
-  stroke-width: 3;
+  stroke: #1a0e0a;
+  stroke-width: 1.1;
 }
 
 .string,
@@ -1490,15 +1491,15 @@ main p {
 }
 
 .wound .string-edge {
-  stroke: #4f4536;
+  stroke: #3c3f42;
 }
 
 .wound .string {
-  stroke: #cbb994;
+  stroke: #b9bcbd;
 }
 
 .string-winding {
-  stroke: #41372a;
+  stroke: #2b2d2f;
   stroke-opacity: 0.55;
   stroke-dasharray: 0.3 0.45;
 }
@@ -1588,13 +1589,13 @@ main p {
 }
 
 .chord-marks .open rect {
-  fill: var(--lacquer);
-  stroke: var(--ivory);
+  fill: var(--ivory);
+  stroke: #14100f;
   stroke-width: 1.2;
 }
 
 .chord-marks .open.root rect {
-  stroke: #ff8b78;
+  stroke: #bf2f18;
 }
 
 .chord-marks .ringing {
@@ -1608,7 +1609,7 @@ main p {
 
 .chord-marks .unused {
   fill: none;
-  stroke: var(--ivory);
+  stroke: #14100f;
   stroke-width: 1.8;
   stroke-linecap: round;
 }
