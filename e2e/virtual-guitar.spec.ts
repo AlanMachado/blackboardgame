@@ -28,7 +28,7 @@ for (const [name, viewport] of Object.entries(screens)) {
     }));
     expect(overflow).toEqual({ overflowX: 0, overflowY: 0 });
 
-    const fretboard = (await page.locator('.binding').boundingBox())!;
+    const fretboard = (await page.locator('.fretboard-edge').boundingBox())!;
     expect(fretboard.x).toBeGreaterThan(0);
     expect(fretboard.x + fretboard.width).toBeLessThan(viewport.width);
     expect(fretboard.width / viewport.width).toBeGreaterThan(0.9);
