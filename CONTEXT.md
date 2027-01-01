@@ -88,6 +88,20 @@ _Avoid_: Passthrough, playback
 A repeatable order of strings played by named picking-hand fingers, demonstrated by the simulator.
 _Avoid_: Arpeggio, picking
 
+### Practice
+
+**Exercise**:
+A short order of Positions, each with its finger and pick direction, that trains the Player's hands.
+_Avoid_: Lesson, drill, challenge
+
+**Metronome**:
+The steady click an Exercise is played along with, one Note on each beat.
+_Avoid_: Beat, clock
+
+**Own Pace**:
+Playing an Exercise while the simulator waits for each Note, on the Virtual Guitar or the Real Guitar.
+_Avoid_: Free mode, turn
+
 ### Effects
 
 **Pedal**:

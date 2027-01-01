@@ -79,9 +79,10 @@ async function describe(stream: MediaStream) {
 
 /**
  * Connects a Real Guitar and follows the single Note it is playing. `onGone` is called when the
- * guitar is disconnected, whether by the Player or by a cable.
+ * guitar is disconnected, whether by the Player or by a cable. `onPlayed` is called with each Note as
+ * it starts.
  */
-export function useRealGuitar(onGone: () => void) {
+export function useRealGuitar(onGone: () => void, onPlayed: (note: Note) => void) {
   const [connection, setConnection] = useState<Connection>({ status: 'off' });
   const [trouble, setTrouble] = useState<Trouble>();
   const [note, setNote] = useState<Note>();
@@ -92,6 +93,10 @@ export function useRealGuitar(onGone: () => void) {
   const meter = useRef<HTMLDivElement>(null);
   const listening = useRef<Listening>(undefined);
   const close = useRef(() => {});
+  const tellPlayed = useRef(onPlayed);
+  useEffect(() => {
+    tellPlayed.current = onPlayed;
+  });
   /** Tells a connection that was given up from the latest one. */
   const attempt = useRef(0);
 
@@ -172,12 +177,18 @@ export function useRealGuitar(onGone: () => void) {
     const tracker = new NoteTracker();
     const since = performance.now();
     let frame = 0;
+    let last: { note: Note | undefined; plucks: number } = { note: undefined, plucks: 0 };
 
     const look = () => {
       frame = requestAnimationFrame(look);
       const samples = signal.read();
       const now = performance.now();
-      setNote(tracker.hear(samples, signal.rate, now / 1000));
+      const note = tracker.hear(samples, signal.rate, now / 1000);
+      setNote(note);
+      if (note !== undefined && (note !== last.note || tracker.plucks > last.plucks)) {
+        tellPlayed.current(note);
+      }
+      last = { note, plucks: tracker.plucks };
       listenForString(tracker, now / 1000);
       if (tracker.heardSomething) setTrouble(undefined);
       else if (now - since > patience) setTrouble('silent');

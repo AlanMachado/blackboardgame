@@ -43,6 +43,13 @@ export const regions = [
 /** Close enough to read an Open Chord, which never goes past the 3rd fret. */
 export const openChordView: View = regions[1].view;
 
+/** Close enough to read an Exercise on a small screen, with the neck lower to leave room for its guide. */
+export function exerciseView(positions: readonly Position[], zoom: number): View {
+  const places = positions.map((position) => positionCentre(position).x);
+  const x = (Math.min(...places) + Math.max(...places)) / 2;
+  return settle({ zoom, x, y: -20 });
+}
+
 export type RegionId = (typeof regions)[number]['id'];
 
 const isSame = (a: number, b: number) => Math.abs(a - b) < 0.001;

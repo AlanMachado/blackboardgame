@@ -2,11 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Position } from '../guitar/geometry';
 import { heldPosition, type OpenChord } from '../music/chords';
 import { picksOn, speeds, type PatternId, type Speed } from '../music/patterns';
+import { keepTime } from './keepTime';
 import type { Clock } from './usePlaying';
-
-/** Sounds are booked this many seconds ahead, so a busy browser cannot upset the rhythm. */
-const bookedAhead = 0.12;
-const checkEvery = 30;
 
 type Options = {
   id: PatternId;
@@ -35,38 +32,25 @@ export function usePattern({ id, chord, speed, clock, schedule, silence }: Optio
 
   useEffect(() => {
     if (!started || !chord) return;
-    clock.wake();
-    let next = 0;
-    let at = clock.now() + 0.06;
-    const marks = new Set<ReturnType<typeof setTimeout>>();
-
-    const book = () => {
-      // After a long pause, carry on from here instead of rushing to catch up.
-      at = Math.max(at, clock.now());
-      while (at < clock.now() + bookedAhead) {
-        const index = next;
+    const stopTime = keepTime(
+      clock,
+      () => secondsPerStep.current,
+      (beat, at) => {
+        const index = beat % picks.length;
         const show = picks[index]!.map(({ string }) => schedule(heldPosition(chord, string)!, at));
-        const mark = setTimeout(() => {
-          marks.delete(mark);
+        return () => {
           setStep(index);
           for (const showOne of show) showOne();
-        }, clock.untilHeard(at) * 1000);
-        marks.add(mark);
-        next = (next + 1) % picks.length;
-        at += secondsPerStep.current;
-      }
-    };
-
-    book();
-    const timer = setInterval(book, checkEvery);
+        };
+      },
+    );
     // Browsers slow down hidden pages too much to keep time.
     const stopWhenHidden = () => {
       if (document.hidden) setStarted(false);
     };
     document.addEventListener('visibilitychange', stopWhenHidden);
     return () => {
-      clearInterval(timer);
-      for (const mark of marks) clearTimeout(mark);
+      stopTime();
       document.removeEventListener('visibilitychange', stopWhenHidden);
       setStep(undefined);
       silence();

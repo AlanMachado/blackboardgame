@@ -4,6 +4,8 @@ import type { ControlId, PresetId } from '../sound/presets';
 import type { Trouble } from '../sound/useRealGuitar';
 import type { PatternId, PickingFinger, Speed } from '../music/patterns';
 import type { TuningId } from '../music/tuning';
+import type { ExerciseId, FrettingFinger, Stroke } from '../music/exercises';
+import type { PracticeMode } from '../sound/usePractice';
 import type { ScaleKind } from '../music/scales';
 
 export const locales = ['pt-BR', 'en'] as const;
@@ -190,6 +192,69 @@ const en = {
       meaning: 'The thumb plays every other Note, and the other fingers fill the gaps.',
     },
   } satisfies Record<PatternId, { name: string; meaning: string }>,
+  practice: {
+    name: 'Practice',
+    exercise: 'Exercise',
+    start: 'Start exercise',
+    stop: 'Stop',
+    again: 'Again',
+    mode: 'How to play',
+    modes: {
+      metronome: {
+        name: 'With the metronome',
+        meaning:
+          'The game counts to four and plays the exercise over and over. Follow it on your guitar, or just watch first. Go faster only when every Note sounds clean.',
+      },
+      ownPace: {
+        name: 'At my pace',
+        meaning:
+          'The game waits until you play each Note, by clicking it or on a connected real guitar. At the end you see how fast you went.',
+      },
+    } satisfies Record<PracticeMode, { name: string; meaning: string }>,
+    care: 'Keep your hands loose. If anything hurts, stop and rest.',
+    place: (string: number, fret: number) =>
+      fret === 0 ? `string ${string}` : `string ${string}, fret ${fret}`,
+    strokes: { down: 'Down', up: 'Up' } satisfies Record<Stroke, string>,
+    getReady: 'Get ready',
+    finished: 'Done!',
+    result: (notes: number) => `${notes} Notes per minute`,
+    pace: 'Beats per minute',
+    slower: 'Slower',
+    faster: 'Faster',
+  },
+  frettingFingers: {
+    1: 'Index',
+    2: 'Middle',
+    3: 'Ring',
+    4: 'Little finger',
+  } satisfies Record<FrettingFinger, string>,
+  exercises: {
+    crossing: {
+      name: 'String to string',
+      meaning:
+        'Only for the hand that picks: play the six open strings, one by one, and come back. The arrow shows if the pick goes down, towards the floor, or comes back up. Rest your hand lightly on the strings already played, to keep them quiet.',
+    },
+    oneFingerPerFret: {
+      name: 'One finger per fret',
+      meaning:
+        'The index, middle, ring and little fingers press four frets in a row, on each string. It teaches every finger its place.',
+    },
+    pairs: {
+      name: 'Finger pairs',
+      meaning:
+        'Two fingers take turns on the same string, in every combination. The ring and little fingers are the hardest, and the ones that gain most.',
+    },
+    twoPerString: {
+      name: 'Two notes per string',
+      meaning:
+        'Goes up and down the neck changing strings every two Notes. In standard tuning, it is the A minor pentatonic scale, used in many solos.',
+    },
+    spider: {
+      name: 'Spider',
+      meaning:
+        'The fingers walk over two strings at once, like the legs of a spider. It is the hardest one: start very slowly.',
+    },
+  } satisfies Record<ExerciseId, { name: string; meaning: string }>,
   chord: 'Chord',
   noChord: 'No chord',
   chordTitle: (root: string, kind: ChordKind) => `${root} ${kind}`,
@@ -432,6 +497,64 @@ const ptBR: Messages = {
     steadyThumb: {
       name: 'Polegar constante',
       meaning: 'O polegar toca uma nota sim, outra não, e os outros dedos preenchem os espaços.',
+    },
+  },
+  practice: {
+    name: 'Praticar',
+    exercise: 'Exercício',
+    start: 'Começar exercício',
+    stop: 'Parar',
+    again: 'De novo',
+    mode: 'Como tocar',
+    modes: {
+      metronome: {
+        name: 'Com metrônomo',
+        meaning:
+          'O jogo conta até quatro e toca o exercício sem parar. Acompanhe na sua guitarra, ou só observe primeiro. Acelere apenas quando todas as notas saírem limpas.',
+      },
+      ownPace: {
+        name: 'No meu ritmo',
+        meaning:
+          'O jogo espera você tocar cada nota, clicando nela ou em uma guitarra real conectada. No fim, você vê a velocidade que alcançou.',
+      },
+    },
+    care: 'Mantenha as mãos soltas. Se algo doer, pare e descanse.',
+    place: (string: number, fret: number) =>
+      fret === 0 ? `corda ${string}` : `corda ${string}, casa ${fret}`,
+    strokes: { down: 'Para baixo', up: 'Para cima' },
+    getReady: 'Prepare-se',
+    finished: 'Feito!',
+    result: (notes: number) => `${notes} notas por minuto`,
+    pace: 'Batidas por minuto',
+    slower: 'Mais devagar',
+    faster: 'Mais rápido',
+  },
+  frettingFingers: { 1: 'Indicador', 2: 'Médio', 3: 'Anelar', 4: 'Mindinho' },
+  exercises: {
+    crossing: {
+      name: 'Corda a corda',
+      meaning:
+        'Só para a mão da palheta: toque as seis cordas soltas, uma por uma, e volte. A seta mostra se a palheta desce, em direção ao chão, ou sobe de volta. Apoie a mão de leve nas cordas já tocadas, para elas não continuarem soando.',
+    },
+    oneFingerPerFret: {
+      name: 'Um dedo por casa',
+      meaning:
+        'Indicador, médio, anelar e mindinho apertam quatro casas seguidas, em cada corda. Ensina a cada dedo o seu lugar.',
+    },
+    pairs: {
+      name: 'Duplas de dedos',
+      meaning:
+        'Dois dedos se revezam na mesma corda, em todas as combinações. O anelar e o mindinho são os mais difíceis, e os que mais ganham.',
+    },
+    twoPerString: {
+      name: 'Duas notas por corda',
+      meaning:
+        'Sobe e desce o braço trocando de corda a cada duas notas. Na afinação padrão, é a escala pentatônica menor de Lá, usada em muitos solos.',
+    },
+    spider: {
+      name: 'Aranha',
+      meaning:
+        'Os dedos andam por duas cordas ao mesmo tempo, como as pernas de uma aranha. É o mais difícil: comece bem devagar.',
     },
   },
   chord: 'Acorde',
