@@ -3,8 +3,9 @@
 Run it again after changing an outline in src/guitar/outlines.ts:
     pip install numpy scipy pillow && python3 scripts/paint_guitar.py
 
-Everything is made up from noise and light, so there is no photograph to credit. Hardware,
-strings and every edge are drawn in SVG on top, and stay sharp at any zoom.
+The fretboard comes from scripts/fretboard_from_photos.py. Everything here is made up from
+noise and light, in the colours of Alan's own guitar. Hardware, strings and every edge are drawn in
+SVG on top, and stay sharp at any zoom.
 """
 
 import re
@@ -124,27 +125,22 @@ def lacquered(canvas, colour, normal, sheen):
     return mix(lit, np.array([1.0, 0.99, 0.95]), gloss + bounce + sheen)
 
 
-def stained_maple(canvas, depth, burst):
-    """Flamed maple under a green-blue stain that darkens towards the edge."""
-    sway = canvas.noise(120, 90, 2)
-    grain = canvas.noise(80, 1.0, 3) * 0.55 + canvas.noise(190, 9, 3) * 0.7
-    phase = (canvas.mx + canvas.my * 0.22 + sway * 16) / 13 + canvas.noise(55, 60, 3) * 1.1
-    ripple = np.sin(phase * 2 * np.pi) + 0.45 * np.sin(phase * 4.6 * np.pi + sway * 5)
-    presence = np.clip(0.45 + 0.55 * canvas.noise(70, 40, 3), 0.08, 1)
-    flame = canvas.blur(ripple * presence, 0.6)
-    wood = 0.52 + 0.12 * flame + 0.085 * grain + 0.035 * canvas.noise(1.6, 0.5, 2)
-    stain = ramp(wood, (0.1, "#0c4446"), (0.4, "#1c7a77"), (0.62, "#349f97"), (0.95, "#7fd0bf"))
-    edge = 1 - smooth(0, burst, depth + sway * burst * 0.06)
-    return mix(stain, stain * 0.12 + rgb("#04191c") * 0.75, edge**1.35 * 0.94)
+def maple(canvas, *stops):
+    """Pale wood with long, quiet grain."""
+    sway = canvas.noise(160, 60, 2)
+    phase = (canvas.my + sway * 9) / 11
+    rings = np.sin(phase * 2 * np.pi) * 0.5 + np.sin(phase * 5.2 * np.pi + sway * 3) * 0.3
+    wood = 0.5 + 0.1 * rings + 0.09 * canvas.noise(90, 1.1, 3) + 0.06 * canvas.noise(40, 12, 3)
+    return ramp(wood, *stops)
 
 
-def tortoiseshell(canvas):
-    """Warm plastic with dark clouds at two depths."""
-    clouds = canvas.noise(20, 13, 5, 0.5)
-    deeper = canvas.noise(28, 17, 5, 0.5)
-    shell = ramp(deeper, (-0.9, "#4e160b"), (0, "#7c2b14"), (0.9, "#b0542a"))
-    shell = mix(shell, rgb("#3a100a"), smooth(0.05, 0.55, clouds) * 0.9)
-    return mix(shell, rgb("#170605"), smooth(0.5, 0.95, clouds) * 0.85)
+def sunburst(canvas, depth):
+    """Amber in the middle, then red, then black at the edge."""
+    wood = maple(canvas, (0.15, "#a8551a"), (0.45, "#cf7f2c"), (0.7, "#e29a45"), (0.95, "#f0b868"))
+    edge = depth + canvas.noise(180, 120, 2) * 2.5
+    red = 1 - smooth(20, 62, edge)
+    wood = mix(wood, wood * np.array([0.72, 0.2, 0.12]), red)
+    return mix(wood, rgb("#120c0c"), (1 - smooth(9, 33, edge)) ** 0.9)
 
 
 def save(name, colour, alpha=None, quality=82):
@@ -171,7 +167,7 @@ def paint_body():
     # A soft window lies across the flat top.
     across = canvas.mx * 0.55 + canvas.my * 0.9 + canvas.noise(260, 200, 2) * 14
     sheen = 0.075 * smooth(300, 420, across) * (1 - smooth(430, 560, across)) + 0.035 * smooth(640, 760, across)
-    colour = lacquered(canvas, stained_maple(canvas, depth, 62), normal, sheen)
+    colour = lacquered(canvas, sunburst(canvas, depth), normal, sheen)
 
     guard = canvas.mask(outline("pickguardOutline"))
     dark = 0.6 * canvas.shadow(guard, 1, 1.6, 1.3) * (1 - guard)
@@ -181,12 +177,11 @@ def paint_body():
     dark = np.maximum(dark, 0.8 * canvas.shadow(canvas.mask(box(336, -28, 476, 29)), 1, 4.5, 3))
     dark = np.maximum(dark, 0.6 * canvas.shadow(canvas.mask(circle(796, -78, 15)), 1, 2, 2))
 
-    plastic = tortoiseshell(canvas)
+    plastic = np.broadcast_to(rgb("#f1ece0"), colour.shape) * (1 + 0.006 * canvas.noise(3, 3, 2))[..., None]
     guard_normal, guard_depth = rounded(canvas, guard, 2)
-    plastic = lacquered(canvas, plastic, guard_normal, sheen * 1.7 + 0.03)
-    # The bevel shows the pale layers of the plastic.
-    plastic = mix(plastic, rgb("#efe3c6"), (1 - smooth(1.0, 1.35, guard_depth)) * 0.95)
-    plastic = mix(plastic, rgb("#1a1210"), (1 - smooth(0.35, 0.6, abs(guard_depth - 1.0))) * 0.6)
+    plastic = lacquered(canvas, plastic, guard_normal, sheen * 0.8)
+    # The bevel shows the black layer in the middle of the plastic.
+    plastic = mix(plastic, rgb("#1a1614"), (1 - smooth(0.25, 0.45, abs(guard_depth - 0.8))) * 0.9)
     colour = mix(colour, plastic, guard)
     for x, y, radius in ((690, -108, 14), (735, -122, 14), (615, -85.5, 6)):
         dark = np.maximum(dark, 0.75 * canvas.shadow(canvas.mask(circle(x, y, radius)), 2, 3.6, 2.4))
@@ -199,26 +194,12 @@ def paint_headstock():
     normal, depth = rounded(canvas, headstock, 5)
     across = canvas.mx * 0.7 + canvas.my
     sheen = 0.09 * smooth(-130, -95, across) * (1 - smooth(-90, -50, across))
-    colour = lacquered(canvas, stained_maple(canvas, depth, 20), normal, sheen)
+    colour = lacquered(canvas, maple(canvas, (0.15, "#cfa56b"), (0.45, "#e3c08a"), (0.7, "#eed3a4"), (0.95, "#f7e4c0")), normal, sheen)
     dark = np.zeros(canvas.shape)
     posts = re.findall(r"\d: \{ x: (-?\d+), y: (-?\d+) \}", OUTLINES)
     for x, y in posts:
         dark = np.maximum(dark, 0.7 * canvas.shadow(canvas.mask(circle(float(x), float(y), 8)), 1, 1.9, 1.4))
     save("headstock", colour * (1 - dark)[..., None])
-
-
-def paint_fretboard():
-    canvas = Canvas(0, -29, 480, 58, 8)
-    figure = canvas.noise(210, 9, 4) * 0.75 + canvas.noise(90, 2.2, 3) * 0.4
-    fine = canvas.noise(26, 0.32, 2)
-    pores = smooth(0.95, 1.5, canvas.noise(7, 0.22, 1)) * (0.5 + 0.5 * smooth(-0.4, 0.5, canvas.noise(60, 5, 2)))
-    tone = 0.47 + 0.27 * figure + 0.11 * fine
-    colour = ramp(tone, (0, "#22110d"), (0.35, "#3b1e15"), (0.6, "#55301f"), (0.85, "#70452c"), (1.1, "#8a5a38"))
-    colour = mix(colour, rgb("#150907"), pores * 0.75)
-    # The board is slightly round, so it catches the light a little above its middle.
-    curve = np.exp(-(((canvas.my + 9) / 15) ** 2))
-    colour = colour * (0.66 + 0.42 * curve)[..., None]
-    save("fretboard", mix(colour, np.ones(3), 0.03 * curve), quality=78)
 
 
 def paint_shadow():
@@ -237,5 +218,4 @@ if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     paint_body()
     paint_headstock()
-    paint_fretboard()
     paint_shadow()

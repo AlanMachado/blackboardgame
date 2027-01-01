@@ -35,7 +35,8 @@ const saddleX = scaleLength;
 const pickups = { neck: 507, bridge: 606, halfWidth: 17, halfHeight: 42 };
 
 const nut = fretboardHalfWidth(0);
-const fretboardOutline = `M0 ${-nut} L${fretboardEnd} ${-fretboardHalfWidth(fretboardEnd)} V${fretboardHalfWidth(fretboardEnd)} L0 ${nut} Z`;
+const end = fretboardHalfWidth(fretboardEnd);
+const fretboardOutline = `M0 ${-nut} L${fretboardEnd - 6} ${-end} Q${fretboardEnd - 1} ${-end} ${fretboardEnd - 0.6} ${-end + 7} Q${fretboardEnd + 0.6} 0 ${fretboardEnd - 0.6} ${end - 7} Q${fretboardEnd - 1} ${end} ${fretboardEnd - 6} ${end} L0 ${nut} Z`;
 
 type Stops = readonly (readonly [offset: number, colour: string])[];
 
@@ -176,7 +177,7 @@ function Headstock() {
           </g>
         );
       })}
-      <path className="wood-below" d={headstockOutline} />
+      <path className="wood-below pale" d={headstockOutline} />
       <image href={headstockPaint} x={-186} y={-50} width={194} height={100} clipPath="url(#headstock-shape)" />
       <path className="wood-edge" d={headstockOutline} />
       {stringNumbers.map((string) => {
@@ -317,10 +318,9 @@ function Fretboard() {
         <circle key={fret} className="inlay" cx={betweenFrets(fret)} cy={0} r={3.6} />
       ))}
       {[-1, 1].map((side) => (
-        <circle key={side} className="inlay" cx={betweenFrets(12)} cy={side * 12.5} r={3.6} />
+        <circle key={side} className="inlay" cx={betweenFrets(12)} cy={(side * (stringY(1, betweenFrets(12)) + stringY(2, betweenFrets(12)))) / 2} r={3.6} />
       ))}
-      <path className="binding-shade" d={fretboardOutline} />
-      <path className="binding" d={fretboardOutline} />
+      <path className="fretboard-edge" d={fretboardOutline} />
       {fretNumbers.map((fret) => {
         const x = fretX(fret);
         const half = fretboardHalfWidth(x);
