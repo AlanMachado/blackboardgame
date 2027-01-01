@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openMenu } from './guitar';
+import { choiceOf, openMenu, pick } from './guitar';
 
 test.use({ locale: 'en-US', colorScheme: 'light' });
 
@@ -47,8 +47,12 @@ for (const [name, viewport] of Object.entries(screens)) {
 
 test('switches every text between English and Brazilian Portuguese', async ({ page }) => {
   await page.goto('/');
-  await openMenu(page);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await openMenu(page);
+  const languages = page.getByRole('button', { name: 'Language' });
+  await expect(languages).toBeVisible();
+  await expect(choiceOf(page, 'Português')).toBeHidden();
+  await languages.click();
   await expect(page.getByRole('group', { name: 'Language' })).toBeVisible();
   for (const mode of ['Light', 'Dark']) await expect(page.getByRole('radio', { name: mode })).toBeVisible();
 
@@ -77,13 +81,13 @@ test('switches between light and dark mode', async ({ page }) => {
 test('remembers language and mode after a reload', async ({ page }) => {
   await page.goto('/');
   await openMenu(page);
-  await page.getByRole('radio', { name: 'Português' }).check();
-  await page.getByRole('radio', { name: 'Escuro' }).check();
+  await pick(page, 'Português');
+  await pick(page, 'Escuro');
 
   await page.reload();
   await openMenu(page);
 
-  await expect(page.getByRole('radio', { name: 'Português' })).toBeChecked();
+  await expect(choiceOf(page, 'Português')).toBeChecked();
   await expect(page.getByRole('radio', { name: 'Escuro' })).toBeChecked();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
@@ -94,7 +98,7 @@ test.describe('first visit', () => {
   test('starts in the language and mode the browser prefers', async ({ page }) => {
     await page.goto('/');
     await openMenu(page);
-    await expect(page.getByRole('radio', { name: 'Português' })).toBeChecked();
+    await expect(choiceOf(page, 'Português')).toBeChecked();
     await expect(page.getByRole('radio', { name: 'Escuro' })).toBeChecked();
   });
 });

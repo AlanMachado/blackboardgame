@@ -18,7 +18,7 @@ import { Panel } from './Panel';
 import { PatternControls, StopPattern } from './PatternControls';
 import { PedalButton, PedalPanel } from './PedalPanel';
 import { Menu } from './Menu';
-import { localeIcons, themeIcons } from './icons';
+import { languageIcon, localeIcons, themeIcons } from './icons';
 import { RealGuitarPanel, RealGuitarStatus } from './RealGuitarPanel';
 import { ScalePicker } from './ScalePicker';
 import { themes } from './settings/settings';
@@ -196,17 +196,20 @@ export function App() {
             value={settings.theme}
             onChange={(theme) => choose({ theme })}
           />
-          <ChoiceGroup
-            label={text.language}
-            options={locales.map((locale) => ({
-              value: locale,
-              label: localeNames[locale],
-              lang: locale,
-              icon: localeIcons[locale],
-            }))}
-            value={settings.locale}
-            onChange={(locale) => choose({ locale })}
-          />
+          <Panel name="language" label={text.language} icon={languageIcon}>
+            <ChoiceGroup
+              label={text.language}
+              iconsWithLabels
+              options={locales.map((locale) => ({
+                value: locale,
+                label: localeNames[locale],
+                lang: locale,
+                icon: localeIcons[locale],
+              }))}
+              value={settings.locale}
+              onChange={(locale) => choose({ locale })}
+            />
+          </Panel>
         </div>
       </Menu>
       <main>
