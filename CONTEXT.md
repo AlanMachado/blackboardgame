@@ -102,6 +102,28 @@ _Avoid_: Beat, clock
 Playing an Exercise while the simulator waits for each Note, on the Virtual Guitar or the Real Guitar.
 _Avoid_: Free mode, turn
 
+### Challenges
+
+**Challenge**:
+A scored game on the Fretboard. The first one is Find the Note, where the Player plays the Note asked for.
+_Avoid_: Quiz, test, exercise
+
+**Round**:
+One minute of a Challenge, from the first question to the points.
+_Avoid_: Match, game, turn
+
+**Level**:
+How much of the Fretboard a Round asks about: open strings, frets 1 to 5, or all of it.
+_Avoid_: Difficulty, stage
+
+**Streak**:
+Right answers in a row, each worth more than the one before, up to a limit.
+_Avoid_: Combo, sequence
+
+**Record**:
+The most points the Player ever made in one Round of a Level, kept in the browser.
+_Avoid_: High score, best
+
 ### Effects
 
 **Pedal**:

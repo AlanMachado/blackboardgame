@@ -1060,6 +1060,69 @@ main p {
   padding: 0;
 }
 
+/* These widths stay the same too, whatever the Note or the points. */
+.challenge-question {
+  display: grid;
+  justify-items: center;
+  min-width: 10.5rem;
+  line-height: 1.2;
+}
+
+.challenge-note {
+  font-size: 2.75rem;
+  line-height: 1;
+}
+
+.challenge-answer {
+  display: grid;
+  place-items: center;
+  width: 9rem;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.5rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.challenge-answer:not(:empty) {
+  background: #9ee3a5;
+  color: #14100f;
+}
+
+.challenge-answer[data-right='false'] {
+  background: #ff8b78;
+}
+
+.challenge-score {
+  display: flex;
+  gap: 1.25rem;
+  margin: 0;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.challenge-score div {
+  min-width: 4.25rem;
+}
+
+.challenge-score dt {
+  font-size: 1rem;
+}
+
+.challenge-score dd {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.challenge-score dd[data-hurry='true'] {
+  border-radius: 0.5rem;
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
 .panel-heading.practice-modes {
   margin-top: 0.75rem;
 }
@@ -1160,9 +1223,14 @@ main p {
 }
 
 /* Keeps every control of the upper Menu in one row on a laptop. */
-@media (max-width: 85rem) {
+@media (max-width: 86rem) {
+  .menu-bar {
+    gap: 0.35rem;
+  }
+
   .panel-button {
-    padding: 0 0.65rem;
+    gap: 0.35rem;
+    padding: 0 0.5rem;
   }
 }
 
@@ -1271,6 +1339,39 @@ main p {
 
   .practice-stroke svg {
     width: 1.5rem;
+  }
+
+  .challenge-guide {
+    flex-wrap: nowrap;
+  }
+
+  .challenge-question {
+    min-width: 8.5rem;
+  }
+
+  .challenge-note {
+    font-size: 1.75rem;
+  }
+
+  .challenge-answer {
+    width: 7.5rem;
+    font-size: 0.9375rem;
+  }
+
+  .challenge-score {
+    gap: 0.5rem;
+  }
+
+  .challenge-score div {
+    min-width: 3.75rem;
+  }
+
+  .challenge-score dt {
+    font-size: 0.8125rem;
+  }
+
+  .challenge-score dd {
+    font-size: 1.25rem;
   }
 
   .pedal p {
@@ -1640,6 +1741,17 @@ main p {
 
 .exercise-marks [data-exercise-now='true'] rect {
   fill: #ffb21a;
+  stroke: var(--ivory);
+  stroke-width: 1.4;
+}
+
+.challenge-marks path {
+  fill: none;
+  stroke: #9bdcf0;
+}
+
+.challenge-marks circle {
+  fill: #9ee3a5;
   stroke: var(--ivory);
   stroke-width: 1.4;
 }

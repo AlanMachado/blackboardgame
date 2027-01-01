@@ -1,4 +1,5 @@
 import type { RegionId } from '../guitar/regions';
+import type { LevelId } from '../music/challenge';
 import type { ChordKind } from '../music/chords';
 import type { ControlId, PresetId } from '../sound/presets';
 import type { Trouble } from '../sound/useRealGuitar';
@@ -222,6 +223,45 @@ const en = {
     slower: 'Slower',
     faster: 'Faster',
     guitarSounds: 'Guitar sound',
+  },
+  challenge: {
+    name: 'Challenge',
+    findTheNote: 'Find the Note',
+    start: 'Start challenge',
+    stop: 'Stop',
+    close: 'Close',
+    again: 'Again',
+    level: 'Level',
+    levels: {
+      openStrings: {
+        name: 'Open strings',
+        meaning: 'The game says a Note, and you find which string sounds it without pressing any fret.',
+      },
+      frets1to5: {
+        name: 'Up to fret 5',
+        meaning:
+          'The game says a Note and lights up a string. Find the Note on that string, near the headstock. No sharps.',
+      },
+      wholeFretboard: {
+        name: 'All frets',
+        meaning: 'All the Notes, with sharps (#), on any string and as far up the neck as you like.',
+      },
+    } satisfies Record<LevelId, { name: string; meaning: string }>,
+    rules:
+      'You have 1 minute. Click the guitar, or play a connected real guitar. Each Note found is worth 10 points, and more when you get several right in a row. After 3 misses the game shows the place, but that one is worth nothing.',
+    record: (points: number) => `Record: ${points} points`,
+    noRecord: 'No record at this level yet',
+    newRecord: 'New record!',
+    onOpenString: 'on an open string',
+    onString: (string: number) => `on string ${string}`,
+    time: 'Seconds',
+    points: 'Points',
+    streak: 'In a row',
+    right: (points: number) => (points > 0 ? `Yes! +${points}` : 'That is the one'),
+    wrong: (note: string) => `That was ${note}`,
+    help: 'It is at the green mark',
+    total: (points: number) => `${points} points`,
+    summary: (found: number, streak: number) => `Notes found: ${found}. Most in a row: ${streak}`,
   },
   frettingFingers: {
     1: 'Index',
@@ -530,6 +570,45 @@ const ptBR: Messages = {
     slower: 'Mais devagar',
     faster: 'Mais rápido',
     guitarSounds: 'Som da guitarra',
+  },
+  challenge: {
+    name: 'Desafio',
+    findTheNote: 'Ache a nota',
+    start: 'Começar desafio',
+    stop: 'Parar',
+    close: 'Fechar',
+    again: 'De novo',
+    level: 'Nível',
+    levels: {
+      openStrings: {
+        name: 'Cordas soltas',
+        meaning: 'O jogo diz uma nota, e você descobre qual corda tem esse som sem apertar nenhuma casa.',
+      },
+      frets1to5: {
+        name: 'Até a casa 5',
+        meaning:
+          'O jogo diz uma nota e acende uma corda. Ache a nota nessa corda, perto da mão da guitarra. Sem sustenidos.',
+      },
+      wholeFretboard: {
+        name: 'Todas as casas',
+        meaning: 'Todas as notas, com sustenidos (#), em qualquer corda e em qualquer altura do braço.',
+      },
+    },
+    rules:
+      'Você tem 1 minuto. Clique na guitarra ou toque em uma guitarra real conectada. Cada nota achada vale 10 pontos, e mais quando você acerta várias seguidas. Depois de 3 erros, o jogo mostra o lugar, mas essa não vale pontos.',
+    record: (points: number) => `Recorde: ${points} pontos`,
+    noRecord: 'Ainda sem recorde neste nível',
+    newRecord: 'Novo recorde!',
+    onOpenString: 'em uma corda solta',
+    onString: (string: number) => `na corda ${string}`,
+    time: 'Segundos',
+    points: 'Pontos',
+    streak: 'Seguidas',
+    right: (points: number) => (points > 0 ? `Isso! +${points}` : 'É essa mesma'),
+    wrong: (note: string) => `Essa foi ${note}`,
+    help: 'Está na marca verde',
+    total: (points: number) => `${points} pontos`,
+    summary: (found: number, streak: number) => `Notas achadas: ${found}. Mais seguidas: ${streak}`,
   },
   frettingFingers: { 1: 'Indicador', 2: 'Médio', 3: 'Anelar', 4: 'Mindinho' },
   exercises: {

@@ -3,6 +3,7 @@ import type { OpenChord } from '../music/chords';
 import type { Note } from '../music/notes';
 import type { Scale } from '../music/scales';
 import type { Tuning } from '../music/tuning';
+import { ChallengeMarks } from './ChallengeMarks';
 import { ChordMarks } from './ChordMarks';
 import {
   besideStringsOutline,
@@ -12,6 +13,7 @@ import {
   scaleLength,
   stringY,
   type Position,
+  type StringNumber,
 } from './geometry';
 import { EveryName, OpenStringNames, ScaleMarks, SoundedName, type NameStyle } from './NoteNames';
 import type { Pick as Picked, PickingFinger } from '../music/patterns';
@@ -82,6 +84,8 @@ type Props = {
     | undefined;
   /** The Exercise being practised, if any, and which of its steps to play now. */
   exercise: { steps: readonly ExerciseStep[]; current: number | undefined } | undefined;
+  /** What a Challenge shows, if one is going on. */
+  challenge: { string: StringNumber | undefined; help: readonly Position[] } | undefined;
   /** Left out while the guitar cannot be played yet. */
   onPlay?: (position: Position) => void;
   /** The last press turned out to be the start of a pinch. */
@@ -101,6 +105,7 @@ export function VirtualGuitar({
   detected,
   picking,
   exercise,
+  challenge,
   onPlay,
   onTakeBack,
   view,
@@ -126,6 +131,7 @@ export function VirtualGuitar({
       {...gestures}
     >
       <Drawing />
+      {challenge && <ChallengeMarks {...challenge} />}
       {/* Names go over every ringing string, so none of them is covered. */}
       {sounded.map((position) => (
         <SoundedString key={position.id} {...position} />

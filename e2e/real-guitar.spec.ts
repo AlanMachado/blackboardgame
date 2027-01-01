@@ -372,3 +372,25 @@ test('an Exercise at Own Pace follows what the Real Guitar plays', async ({ page
   await pluck(page, 'A2');
   await expect(page.locator('.practice-guide')).toContainText('Notes per minute');
 });
+
+test('answers a Challenge, and a string still ringing is not a wrong answer', async ({ page }) => {
+  await plugIn(page);
+  await connect(page);
+  await page.keyboard.press('Escape');
+  await openPanel(page, 'challenge');
+  await page.getByRole('button', { name: 'Start challenge' }).click();
+  const asked = page.locator('.challenge-note');
+  const score = page.locator('.challenge-score dd');
+  await expect(asked).toBeVisible({ timeout: 6000 });
+  const recordingOf: Record<string, string> = { E: 'E2', A: 'A2', D: 'D3', G: 'G3', B: 'B3' };
+  for (const points of ['10', '22', '36']) {
+    await pluck(page, recordingOf[(await asked.textContent())!]!);
+    await expect(score.nth(1)).toHaveText(points);
+    await page.waitForTimeout(600);
+    await expect(score.nth(2)).not.toHaveText('0');
+  }
+  await pluck(page, 'F2');
+  await expect(page.locator('.challenge-answer')).toHaveText('That was F');
+  await expect(score.nth(2)).toHaveText('0');
+  await expect(page.locator('[data-detected-string]')).toHaveCount(0);
+});

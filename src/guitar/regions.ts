@@ -1,3 +1,4 @@
+import type { LevelId } from '../music/challenge';
 import { fretboardHalfWidth, fretX, positionCentre, type Position } from './geometry';
 import { frame, settle, wholeFretboard, type View } from './view';
 
@@ -49,6 +50,10 @@ export function exerciseView(positions: readonly Position[], zoom: number): View
   const x = (Math.min(...places) + Math.max(...places)) / 2;
   return settle({ zoom, x, y: -20 });
 }
+
+/** As close as a Level allows, with the neck a little lower to leave room for the question. */
+export const challengeView = (level: LevelId): View =>
+  level === 'wholeFretboard' ? wholeFretboard : settle({ ...regions[1].view, y: -6 });
 
 export type RegionId = (typeof regions)[number]['id'];
 
