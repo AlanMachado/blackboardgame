@@ -2,16 +2,11 @@
 :root {
   color-scheme: light;
   --stage: #f7d98c;
-  --stage-shadow: #dfb95f;
   --ink: #18304b;
   --on-ink: #fff6df;
 
   --lacquer: #3f9c93;
-  --lacquer-edge: #1f5f5b;
-  --lacquer-shine: #8fd0c6;
   --rosewood: #3a2320;
-  --metal: #dfe5e8;
-  --metal-dark: #71808a;
   --ivory: #f8efd9;
   --black-plastic: #1d1f26;
 }
@@ -19,7 +14,6 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
   --stage: #3b2547;
-  --stage-shadow: #291733;
   --ink: #fbe7bd;
   --on-ink: #2d1a38;
 }
@@ -1200,69 +1194,64 @@ main p {
   }
 }
 
-/* Guitar materials */
-.cast-shadow {
-  fill: var(--stage-shadow);
+/* Guitar materials. The wood is painted in src/guitar/paint and the metal in Drawing.tsx. */
+.virtual-guitar image {
+  pointer-events: none;
 }
 
-.lacquer {
+/* Seen only until the wood has loaded. */
+.wood-below {
   fill: var(--lacquer);
 }
 
-.lacquer-edge {
-  stroke: var(--lacquer-edge);
-  stroke-width: 2.5;
+.wood-edge {
+  fill: none;
+  stroke: #04191c;
+  stroke-opacity: 0.85;
+  stroke-width: 0.9;
 }
 
-.lacquer-shine {
+.pickguard-edge {
   fill: none;
-  stroke: var(--lacquer-shine);
-  stroke-width: 4;
+  stroke: #120c0a;
+  stroke-opacity: 0.7;
+  stroke-width: 0.5;
+}
+
+.thin-edge {
+  stroke: #14181b;
+  stroke-opacity: 0.65;
+  stroke-width: 0.4;
+}
+
+.glint {
+  fill: #fff;
+  fill-opacity: 0.6;
+}
+
+.sunk,
+.hole {
+  fill: #08090a;
+}
+
+.slot {
+  fill: none;
+  stroke: #15181a;
+  stroke-opacity: 0.8;
   stroke-linecap: round;
 }
 
-.pickguard {
-  fill: url(#tortoiseshell);
-  stroke: var(--ivory);
-  stroke-width: 2;
+/* What small parts cast on the surface right behind them. */
+.cast {
+  fill: #0a0504;
+  fill-opacity: 0.5;
 }
 
-.shell-base {
-  fill: #6b2a1c;
-}
-
-.shell-light {
-  fill: #96432a;
-}
-
-.shell-dark {
-  fill: #471a14;
-}
-
-.metal {
-  fill: var(--metal);
-}
-
-.metal-edge {
-  stroke: var(--metal-dark);
-  stroke-width: 1.2;
-}
-
-.metal-dark {
-  fill: var(--metal-dark);
-}
-
-.saddle {
-  fill: #a9b5bc;
-  stroke: var(--metal-dark);
-  stroke-width: 0.8;
-}
-
-.tuner,
-.nut,
-.inlay,
-.knob-top {
-  fill: var(--ivory);
+.inlay {
+  fill: url(#pearl);
+  stroke: #120807;
+  stroke-opacity: 0.7;
+  stroke-width: 0.35;
 }
 
 /* The dots would show around the names as smudges. */
@@ -1271,58 +1260,99 @@ main p {
   opacity: 0.2;
 }
 
-.tuner {
-  stroke: #a8946b;
-  stroke-width: 1;
+.pickup-lip {
+  fill: none;
+  stroke: #83868f;
+  stroke-opacity: 0.55;
+  stroke-width: 0.5;
 }
 
-.pickup,
-.switch-slot {
-  fill: var(--black-plastic);
+.pickup-gap {
+  fill: #000;
 }
 
-.knob {
-  fill: #e9d9b3;
-  stroke: #8d774c;
-  stroke-width: 1;
+.bridge-lip {
+  fill: none;
+  stroke: #fff;
+  stroke-opacity: 0.7;
+  stroke-width: 0.6;
+}
+
+.spring {
+  stroke: #23282c;
+  stroke-width: 3.6;
+  stroke-dasharray: 0.5 0.9;
+}
+
+.knob-ridge {
+  stroke: #6b5630;
+  stroke-opacity: 0.6;
+  stroke-width: 0.7;
 }
 
 .knob-mark {
   stroke: var(--black-plastic);
-  stroke-width: 1.6;
+  stroke-width: 1.4;
+  stroke-linecap: round;
 }
 
 .fretboard {
   fill: var(--rosewood);
-  stroke: var(--ivory);
-  stroke-width: 1.6;
 }
 
-.fret {
-  stroke: #b9a985;
-  stroke-width: 1.8;
+.binding {
+  fill: none;
+  stroke: #eadfc2;
+  stroke-width: 1.5;
+}
+
+.binding-shade {
+  fill: none;
+  stroke: #0a0504;
+  stroke-opacity: 0.55;
+  stroke-width: 3;
 }
 
 .string,
+.string-edge,
+.string-glint,
 .string-shadow,
 .string-winding {
   fill: none;
   stroke-linejoin: round;
 }
 
-.string {
-  stroke: #f3f5f4;
+.string-edge {
+  stroke: #4a4f53;
 }
 
-.string-shadow {
-  stroke: #14100f;
-  stroke-opacity: 0.7;
-  transform: translateY(0.7px);
+.string {
+  stroke: #d3d8da;
+}
+
+.wound .string-edge {
+  stroke: #4f4536;
+}
+
+.wound .string {
+  stroke: #cbb994;
 }
 
 .string-winding {
-  stroke: #8b7a5c;
-  stroke-dasharray: 0.6 0.9;
+  stroke: #41372a;
+  stroke-opacity: 0.55;
+  stroke-dasharray: 0.3 0.45;
+}
+
+.string-glint {
+  stroke: #fff;
+  stroke-opacity: 0.85;
+}
+
+.string-shadow {
+  stroke: #0a0504;
+  stroke-opacity: 0.35;
+  transform: translate(0.4px, 1.5px);
 }
 
 .virtual-guitar[data-zoomed='true'] {
@@ -1420,7 +1450,7 @@ main p {
 
 .chord-marks .unused {
   fill: none;
-  stroke: #14100f;
+  stroke: var(--ivory);
   stroke-width: 1.8;
   stroke-linecap: round;
 }
