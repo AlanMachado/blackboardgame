@@ -15,13 +15,14 @@ import type { Scale } from './music/scales';
 import type { PatternId, Speed } from './music/patterns';
 import { isStandard, standardTuning, type Tuning } from './music/tuning';
 import { Panel } from './Panel';
-import { PatternControls } from './PatternControls';
-import { PedalPanel } from './PedalPanel';
-import { RealGuitarPanel } from './RealGuitarPanel';
+import { PatternControls, StopPattern } from './PatternControls';
+import { PedalButton, PedalPanel } from './PedalPanel';
+import { Menu } from './Menu';
+import { localeIcons, themeIcons } from './icons';
+import { RealGuitarPanel, RealGuitarStatus } from './RealGuitarPanel';
 import { ScalePicker } from './ScalePicker';
 import { themes } from './settings/settings';
 import { Switch } from './Switch';
-import { useMediaQuery } from './useMediaQuery';
 import { useSettings } from './settings/useSettings';
 import { valuesOf, type PresetId } from './sound/presets';
 import { usePattern } from './sound/usePattern';
@@ -47,7 +48,6 @@ export function App() {
   const [view, changeView] = useState(wholeGuitar);
   const [scale, setScale] = useState<Scale>();
   const [chord, setChord] = useState<OpenChord>();
-  const small = useMediaQuery('(max-width: 70rem), (max-height: 30rem)');
   const { stage, size } = useStageSize();
   const [tuning, setTuning] = useState(standardTuning);
   const chords = useMemo(() => openChordsIn(tuning), [tuning]);
@@ -63,6 +63,7 @@ export function App() {
   };
   // The Tuning belongs to the guitar that is connected.
   const realGuitar = useRealGuitar(() => changeTuning(standardTuning));
+  const [pedalOpen, setPedalOpen] = useState(false);
   const [preset, setPreset] = useState<PresetId>('clean');
   useEffect(
     () => applyPreset(preset, valuesOf(preset, settings.adjustments)),
@@ -94,39 +95,9 @@ export function App() {
     if (held) play(held);
   };
 
-  const everyNote = settings.showNoteNames && (
-    <Switch
-      label={text.everyNote}
-      on={settings.nameEveryPosition}
-      onChange={(nameEveryPosition) => choose({ nameEveryPosition })}
-    />
-  );
-
-  const preferences = (
-    <>
-      {small && everyNote}
-      <ChoiceGroup
-        label={text.language}
-        options={locales.map((locale) => ({
-          value: locale,
-          label: localeNames[locale],
-          lang: locale,
-        }))}
-        value={settings.locale}
-        onChange={(locale) => choose({ locale })}
-      />
-      <ChoiceGroup
-        label={text.theme}
-        options={themes.map((theme) => ({ value: theme, label: text[theme] }))}
-        value={settings.theme}
-        onChange={(theme) => choose({ theme })}
-      />
-    </>
-  );
-
   return (
     <>
-      <header>
+      <Menu side="top" label={text.menu}>
         <h1>Fretboard</h1>
         <ScalePicker
           text={text}
@@ -151,9 +122,19 @@ export function App() {
             changeView((current) => (current === wholeGuitar ? openChordView : current));
           }}
         />
-        <div className="settings">
+        {chord && (
+          <PatternControls
+            text={text}
+            id={patternId}
+            onChoose={setPatternId}
+            speed={speed}
+            onChangeSpeed={setSpeed}
+            started={pattern.started}
+            onStart={soundStatus === 'ready' ? pattern.start : undefined}
+          />
+        )}
+        <Panel name="notes" label={text.noteNames}>
           <div className="with-explanation">
-            {!small && everyNote}
             <ChoiceGroup
               label={text.noteNames}
               options={[
@@ -175,12 +156,54 @@ export function App() {
             <Explanation
               text={text}
               entries={[text.terms.note, text.terms.sharp, text.terms.noteNaming]}
-              opens="below"
+              opens="above"
             />
           </div>
-          <Panel label={text.settings}>{preferences}</Panel>
+          {settings.showNoteNames && (
+            <Switch
+              label={text.everyNote}
+              on={settings.nameEveryPosition}
+              onChange={(nameEveryPosition) => choose({ nameEveryPosition })}
+            />
+          )}
+        </Panel>
+        <PedalButton
+          text={text}
+          active={preset}
+          open={pedalOpen}
+          onToggle={() => setPedalOpen(!pedalOpen)}
+        />
+        <RealGuitarPanel
+          text={text}
+          names={namesFor[settings.noteNaming]}
+          guitar={realGuitar}
+          tuning={tuning}
+          onChangeTuning={changeTuning}
+        />
+        <div className="preferences">
+          <ChoiceGroup
+            label={text.theme}
+            options={themes.map((theme) => ({
+              value: theme,
+              label: text[theme],
+              icon: themeIcons[theme],
+            }))}
+            value={settings.theme}
+            onChange={(theme) => choose({ theme })}
+          />
+          <ChoiceGroup
+            label={text.language}
+            options={locales.map((locale) => ({
+              value: locale,
+              label: localeNames[locale],
+              lang: locale,
+              icon: localeIcons[locale],
+            }))}
+            value={settings.locale}
+            onChange={(locale) => choose({ locale })}
+          />
         </div>
-      </header>
+      </Menu>
       <main>
         <div className="stage" ref={stage}>
           <VirtualGuitar
@@ -206,35 +229,26 @@ export function App() {
             view={view}
             changeView={changeView}
           />
-          <RealGuitarPanel
+          <RealGuitarStatus
             text={text}
             names={namesFor[settings.noteNaming]}
             guitar={realGuitar}
             tuning={tuning}
-            onChangeTuning={changeTuning}
           />
-          <PedalPanel
-            text={text}
-            active={preset}
-            onActivate={setPreset}
-            adjustments={settings.adjustments}
-            onAdjust={(id, values) =>
-              choose({ adjustments: { ...settings.adjustments, [id]: values } })
-            }
-          />
+          {pattern.started && <StopPattern text={text} onStop={pattern.stop} />}
+          {pedalOpen && (
+            <PedalPanel
+              text={text}
+              active={preset}
+              onActivate={setPreset}
+              adjustments={settings.adjustments}
+              onAdjust={(id, values) =>
+                choose({ adjustments: { ...settings.adjustments, [id]: values } })
+              }
+              onClose={() => setPedalOpen(false)}
+            />
+          )}
         </div>
-        {chord && (
-          <PatternControls
-            text={text}
-            id={patternId}
-            onChoose={setPatternId}
-            speed={speed}
-            onChangeSpeed={setSpeed}
-            started={pattern.started}
-            onStart={soundStatus === 'ready' ? pattern.start : undefined}
-            onStop={pattern.stop}
-          />
-        )}
         <div className="sound-status" data-status={soundStatus} role="status">
           {soundStatus === 'loading' && <p>{text.soundsLoading}</p>}
           {soundStatus === 'failed' && (
@@ -246,14 +260,16 @@ export function App() {
             </>
           )}
         </div>
+        <p className="turn-sideways">{text.turnSideways}</p>
+      </main>
+      <Menu side="bottom" label={text.zoom}>
         <ViewControls
           text={text}
           view={view}
           visibleRatio={Math.max(frame.height / frame.width, size.height / size.width)}
           changeView={changeView}
         />
-        <p className="turn-sideways">{text.turnSideways}</p>
-      </main>
+      </Menu>
     </>
   );
 }

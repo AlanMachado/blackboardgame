@@ -1,11 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chooseSetting, click, nameEveryNote, ready, sounded } from './guitar';
+import { click, nameEveryNote, openMenu, openPanel, panelButton, panelOf, pick, ready, sounded } from './guitar';
 
 test.use({ locale: 'en-US', viewport: { width: 1440, height: 900 } });
 
-const open = (page: Page) => page.locator('.panel-button').first().click();
-
-const choose = (page: Page, name: string) => page.getByRole('radio', { name, exact: true }).check();
+const open = (page: Page) => openPanel(page, 'scale');
 
 const marks = (page: Page, only = '') =>
   page
@@ -18,8 +16,8 @@ test('marks every Position of a Scale and no others, with its Roots apart', asyn
   await page.goto('/');
   expect(await marks(page)).toEqual([]);
   await open(page);
-  await choose(page, 'Minor pentatonic');
-  await choose(page, 'A');
+  await pick(page, 'Minor pentatonic');
+  await pick(page, 'A');
 
   // A C D E G on each string, worked out by hand.
   const frets: Record<number, number[]> = {
@@ -45,40 +43,40 @@ test('marks every Position of a Scale and no others, with its Roots apart', asyn
 test('a Scale can be cleared, and the Root is kept for the next one', async ({ page }) => {
   await page.goto('/');
   await open(page);
-  await choose(page, 'G');
+  await pick(page, 'G');
   await expect(page.getByRole('radio', { name: 'Major', exact: true })).toBeChecked();
-  await expect(page.locator('.panel-button').first()).toHaveText('G major');
-  await choose(page, 'No scale');
+  await expect(panelButton(page, 'scale')).toHaveText('G major');
+  await pick(page, 'No scale');
   expect(await marks(page)).toEqual([]);
-  await choose(page, 'Blues');
-  await expect(page.locator('.panel-button').first()).toHaveText('G blues');
+  await pick(page, 'Blues');
+  await expect(panelButton(page, 'scale')).toHaveText('G blues');
 });
 
 test('explains each Scale in the chosen language and naming', async ({ page }) => {
   await page.goto('/');
-  await chooseSetting(page, 'Português');
-  await choose(page, 'Dó Ré Mi');
+  await pick(page, 'Português');
+  await pick(page, 'Dó Ré Mi');
   await open(page);
-  const note = page.locator('.panel-note').first();
+  const note = panelOf(page, 'scale').locator('.panel-note');
   await expect(note).toHaveText(/^Uma escala é/);
   const seen = new Set<string>();
   for (const name of ['Maior', 'Menor natural', 'Pentatônica maior', 'Pentatônica menor', 'Blues']) {
-    await choose(page, name);
+    await pick(page, name);
     seen.add(await note.innerText());
   }
   expect(seen.size).toBe(5);
-  await choose(page, 'Lá');
-  await expect(page.locator('.panel-button').first()).toHaveText('Lá blues');
+  await pick(page, 'Lá');
+  await expect(panelButton(page, 'scale')).toHaveText('Lá blues');
 });
 
 test('names go inside the marks when all notes are named', async ({ page }) => {
   await page.goto('/');
-  await choose(page, 'C D E');
+  await pick(page, 'C D E');
   await open(page);
-  await choose(page, 'Major');
+  await pick(page, 'Major');
   await expect(page.locator('.scale-marks text')).toHaveCount(0);
   await page.keyboard.press('Escape');
-  await page.getByRole('switch', { name: 'All notes' }).check();
+  await nameEveryNote(page);
   await expect(page.locator('[data-name-string]')).toHaveCount(6 * 23);
   await expect(page.locator('[data-root=true]').first()).toHaveText('C');
   await expect(page.locator('.scale-marks text', { hasText: '#' })).toHaveCount(0);
@@ -88,7 +86,7 @@ test('the guitar still plays with a Scale shown', async ({ page }) => {
   await page.goto('/');
   await ready(page);
   await open(page);
-  await choose(page, 'Major');
+  await pick(page, 'Major');
   await page.keyboard.press('Escape');
   await click(page, { string: 5, fret: 3 });
   await expect.poll(() => sounded(page)).toEqual(['5:3']);
@@ -101,19 +99,21 @@ for (const [screen, viewport] of Object.entries({
   'phone held sideways': { width: 844, height: 390 },
   'small phone held sideways': { width: 667, height: 375 },
 })) {
-  test(`the longest Scale name fits the header on a ${screen}`, async ({ page }) => {
+  test(`the longest Scale name fits the Menu on a ${screen}`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.goto('/');
-    await chooseSetting(page, 'Português');
-    await choose(page, 'Dó Ré Mi');
+    await pick(page, 'Português');
+    await pick(page, 'Dó Ré Mi');
     await nameEveryNote(page);
     await open(page);
-    await choose(page, 'Pentatônica menor');
-    await choose(page, 'Sol#');
-    await expect(page.locator('.panel-note').first()).toBeInViewport({ ratio: 1 });
+    await pick(page, 'Pentatônica menor');
+    await pick(page, 'Sol#');
+    await panelOf(page, 'scale').locator('.panel-note').scrollIntoViewIfNeeded();
+    await expect(panelOf(page, 'scale').locator('.panel-note')).toBeInViewport({ ratio: 1 });
     await page.keyboard.press('Escape');
-    const header = (await page.locator('header').boundingBox())!;
-    expect(header.height).toBeLessThan(50);
+    await openMenu(page);
+    const bar = (await page.locator('header .menu-bar').boundingBox())!;
+    expect(bar.height).toBeLessThan(viewport.width > 1200 ? 80 : 125);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   });
 }

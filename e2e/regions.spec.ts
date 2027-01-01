@@ -1,6 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { fretX, positionCentre, stringNumbers, type Point } from '../src/guitar/geometry';
-import { chooseSetting, click, pointAt, ready, sounded } from './guitar';
+import { choiceOf, click, openMenu, pick, pointAt, ready, sounded } from './guitar';
 
 test.use({ locale: 'en-US' });
 
@@ -31,15 +31,13 @@ const regions: [string, Point[]][] = [
   ['Pickups', [{ x: 490, y: -42 }, { x: 623, y: 42 }]],
 ];
 
-const choice = (page: Page, name: string) => page.getByRole('radio', { name });
-
 for (const [screen, viewport] of Object.entries(screens)) {
   test(`every shortcut frames its whole Region on a ${screen}`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.goto('/');
     await ready(page);
     for (const [name, points] of regions) {
-      await choice(page, name).check();
+      await pick(page, name);
       const stage = (await page.getByRole('img').boundingBox())!;
       for (const point of points) {
         const { x, y } = await pointAt(page, point);
@@ -54,32 +52,35 @@ for (const [screen, viewport] of Object.entries(screens)) {
       document.documentElement.scrollHeight - innerHeight,
     ]);
     expect(overflow).toEqual([0, 0]);
-    await expect(choice(page, 'Pickups')).toBeInViewport({ ratio: 1 });
+    await openMenu(page, 'bottom');
+    await expect(choiceOf(page, 'Pickups')).toBeInViewport({ ratio: 1 });
   });
 }
 
 test('zooming or moving away clears the chosen Region', async ({ page }) => {
   await page.goto('/');
   await ready(page);
-  await expect(choice(page, 'Whole guitar')).toBeChecked();
+  await expect(choiceOf(page, 'Whole guitar')).toBeChecked();
 
-  await choice(page, 'Frets 5–9').check();
-  await expect(choice(page, 'Whole guitar')).not.toBeChecked();
+  await pick(page, 'Frets 5–9');
+  await expect(choiceOf(page, 'Whole guitar')).not.toBeChecked();
   await click(page, { string: 3, fret: 7 });
   await expect.poll(() => sounded(page)).toEqual(['3:7']);
-  await expect(choice(page, 'Frets 5–9')).toBeChecked();
+  await expect(choiceOf(page, 'Frets 5–9')).toBeChecked();
 
   await page.mouse.wheel(0, 120);
   await expect(page.locator('.view-controls input:checked')).toHaveCount(0);
 
-  await choice(page, 'Frets 5–9').check();
+  await pick(page, 'Frets 5–9');
+  await openMenu(page, 'bottom');
   await page.getByRole('slider').press('ArrowRight');
   await expect(page.locator('.view-controls input:checked')).toHaveCount(0);
 });
 
 test('the shortcuts are translated', async ({ page }) => {
   await page.goto('/');
-  await chooseSetting(page, 'Português');
+  await pick(page, 'Português');
+  await openMenu(page, 'bottom');
   await expect(page.getByRole('group', { name: 'Parte da guitarra para mostrar' })).toHaveText(
     /Guitarra inteira.*Casas 1–5.*Casas 5–9.*Casas 9–12.*Casas 12–22.*Captadores/,
   );

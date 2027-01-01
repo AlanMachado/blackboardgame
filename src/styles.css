@@ -39,33 +39,143 @@ body {
 
 #root {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   height: 100dvh;
   padding: max(1rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right))
     max(1rem, env(safe-area-inset-bottom)) max(1.5rem, env(safe-area-inset-left));
 }
 
-header {
+/* Over the guitar, so it does not move when the Menu comes and goes. */
+.menu {
+  position: fixed;
+  z-index: 1;
+  inset: 0 0 auto;
+  pointer-events: none;
+}
+
+/* What the mouse or a finger has to reach. */
+.menu-edge {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  justify-content: center;
+  height: calc(2.75rem + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) 0 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  pointer-events: auto;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.menu-handle {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.5rem;
+  padding: 0.15rem 1rem 0.25rem;
+  border-radius: 0 0 0.75rem 0.75rem;
+  background: var(--ink);
+  color: var(--on-ink);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+/* The other one, over the bottom edge. */
+.menu[data-side='bottom'] {
+  inset: auto 0 0;
+}
+
+.menu[data-side='bottom'] .menu-edge {
+  inset: auto 0 0;
+  height: calc(2.75rem + env(safe-area-inset-bottom));
+  padding: 0 0 env(safe-area-inset-bottom);
+}
+
+.menu[data-side='bottom'] .menu-handle {
+  align-self: flex-end;
+  border-radius: 0.75rem 0.75rem 0 0;
+}
+
+.menu[data-side='bottom'] .menu-handle svg {
+  rotate: 180deg;
+}
+
+.menu-handle svg {
+  width: 0.75rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.menu-bar {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem 1.5rem;
+  gap: 0.5rem;
+  padding: max(0.75rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right)) 0.75rem
+    max(1.5rem, env(safe-area-inset-left));
+  border-bottom: 2px solid var(--ink);
+  background: var(--stage);
+  pointer-events: auto;
+  transition:
+    opacity 150ms,
+    visibility 150ms;
+}
+
+.menu[data-side='bottom'] .menu-bar {
+  justify-content: center;
+  padding-block: 0.75rem max(0.75rem, env(safe-area-inset-bottom));
+  border-bottom: 0;
+  border-top: 2px solid var(--ink);
+}
+
+.menu[data-open='false'] .menu-bar {
+  visibility: hidden;
+  opacity: 0;
+}
+
+/* The Real Guitar's can be opened while the bar is hidden. */
+.panel:popover-open {
+  visibility: visible;
+}
+
+.preferences {
+  display: flex;
+  gap: 0.5rem;
+  margin-inline-start: auto;
+}
+
+.preferences svg {
+  display: block;
+}
+
+.line-icon {
+  width: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.flag {
+  width: 1.75rem;
+  border-radius: 0.2rem;
+  outline: 1px solid rgb(0 0 0 / 0.35);
 }
 
 h1 {
-  margin: 0;
-  font-size: 2rem;
+  margin: 0 0.5rem 0 0;
+  font-size: 1.75rem;
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.02em;
-}
-
-.settings {
-  margin-inline-start: auto;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1.25rem;
 }
 
 .choice-group {
@@ -124,7 +234,10 @@ main p {
 }
 
 .sound-status[data-status='failed'] {
-  margin-block: 0.5rem;
+  position: relative;
+  /* Above the edge that opens the lower Menu, and clear of its handle. */
+  z-index: 2;
+  margin-block: 0.5rem 1.75rem;
 }
 
 .turn-sideways {
@@ -349,10 +462,10 @@ main p {
 
 .panel {
   position: fixed;
-  inset: 4.75rem auto auto max(1.5rem, env(safe-area-inset-left));
+  inset: calc(var(--menu-height) + 0.5rem) auto auto max(1.5rem, env(safe-area-inset-left));
   width: max-content;
   max-width: min(48rem, 100vw - 3rem);
-  max-height: calc(100dvh - 5.5rem);
+  max-height: calc(100dvh - var(--menu-height) - 1rem);
   margin: 0;
   padding: 1rem 1.25rem;
   overflow: auto;
@@ -362,50 +475,25 @@ main p {
   color: inherit;
 }
 
-.settings .panel {
-  inset: 4.75rem max(1.5rem, env(safe-area-inset-right)) auto auto;
-}
-
-/* Over the space below the neck, so opening the Pedal does not move the guitar. */
-.pedal-area {
-  position: absolute;
-  bottom: 0.75rem;
-  left: max(1.5rem, env(safe-area-inset-left));
-  max-width: calc(100% - 2 * max(1.5rem, env(safe-area-inset-left)));
-  text-align: start;
-}
-
-.pedal-area > .panel-button {
-  background: var(--stage);
-}
-
-/* Across from the Pedal. It opens upwards, over the body of the guitar. */
-.real-guitar {
+/* Opposite the Pedal. */
+.real-guitar-status {
   position: absolute;
   right: max(1.5rem, env(safe-area-inset-right));
-  bottom: 0.75rem;
+  bottom: 1.75rem;
   display: grid;
   justify-items: end;
   gap: 0.5rem;
   pointer-events: none;
 }
 
-.real-guitar > * {
+.real-guitar-status > .panel-button {
+  background: var(--stage);
   pointer-events: auto;
 }
 
-.real-guitar > .panel-button {
-  background: var(--stage);
-}
-
-.real-guitar > .panel-button svg {
-  rotate: 180deg;
-}
-
-.real-guitar .panel {
-  inset: auto max(1.5rem, env(safe-area-inset-right)) 8rem auto;
+.panel[data-name='real-guitar'] {
+  inset-inline: auto max(1.5rem, env(safe-area-inset-right));
   width: min(26rem, 100vw - 3rem);
-  max-height: calc(100dvh - 9rem);
 }
 
 /* Large, because the Player reads it from behind a guitar. */
@@ -617,26 +705,20 @@ main p {
   outline-offset: 2px;
 }
 
+/* Over the space below the neck, so opening the Pedal does not move the guitar. */
 .pedal {
+  position: absolute;
+  bottom: 1.75rem;
+  left: max(1.5rem, env(safe-area-inset-left));
   /* Wide enough for all ten Presets in one row. */
   width: min(50rem, 100vw - 3rem);
-  margin-bottom: 0.5rem;
   padding: 0.75rem 1.25rem 1rem;
+  text-align: start;
   border: 3px solid #14100f;
   border-radius: 1.25rem;
   color: #14100f;
   --ink: #14100f;
   --on-ink: #f8efd9;
-}
-
-.pedal-area[data-open='true'] {
-  display: flex;
-  flex-direction: column-reverse;
-  align-items: flex-start;
-}
-
-.pedal[hidden] {
-  display: none;
 }
 
 .pedal[data-preset='clean'] {
@@ -695,8 +777,35 @@ main p {
 .pedal-presets {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   margin-inline: -0.5rem;
+}
+
+.pedal-presets .explain {
+  margin-inline-start: auto;
+}
+
+.close {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0.9rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.close svg {
+  display: block;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.close:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: -2px;
 }
 
 .pedal-presets + p {
@@ -794,25 +903,12 @@ main p {
   outline-offset: 2px;
 }
 
-/* Over the space above the neck, so the guitar does not move when a chord is chosen. */
-.pattern-controls {
-  position: absolute;
-  top: 0.75rem;
-  left: 0;
-  display: flex;
-  gap: 0.5rem;
-  text-align: start;
-}
-
-.pattern-controls > button {
-  background: var(--stage);
-}
-
-.pattern-controls > .start-pattern {
+.start-pattern {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   min-height: 2.75rem;
+  margin-bottom: 0.75rem;
   padding: 0 0.9rem;
   border: 2px solid var(--ink);
   border-radius: 0.5rem;
@@ -823,6 +919,13 @@ main p {
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
+}
+
+/* Below the edge that opens the Menu. */
+.stop-pattern {
+  position: absolute;
+  top: 2.25rem;
+  left: max(1.5rem, env(safe-area-inset-left));
 }
 
 .start-pattern svg {
@@ -838,11 +941,6 @@ main p {
 .start-pattern:focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 2px;
-}
-
-.pattern-controls .panel {
-  top: 8.75rem;
-  max-height: calc(100dvh - 9.5rem);
 }
 
 .panel .choice-group {
@@ -941,10 +1039,6 @@ main p {
 }
 
 @media (max-width: 70rem) {
-  .settings {
-    column-gap: 0.5rem;
-  }
-
   .choice-group span,
   .switch {
     padding: 0 0.7rem;
@@ -963,18 +1057,6 @@ main p {
 
   main p {
     font-size: 1rem;
-  }
-
-  .view-controls {
-    column-gap: 0.25rem;
-  }
-
-  .zoom-controls {
-    gap: 0;
-  }
-
-  .settings {
-    gap: 0.25rem 0.5rem;
   }
 
   .choice-group span {
@@ -999,23 +1081,38 @@ main p {
     font-size: 0.875rem;
   }
 
-  .panel,
-  .settings .panel {
-    top: 3.5rem;
-    max-height: calc(100dvh - 4rem);
+  .panel {
     padding: 0.6rem 1rem;
   }
 
-  .pattern-controls {
-    top: 0.25rem;
+  .menu-bar {
+    gap: 0.35rem;
+    padding-block: max(0.35rem, env(safe-area-inset-top)) 0.35rem;
   }
 
-  .pedal-area {
-    bottom: 0.25rem;
+  .menu[data-side='bottom'] .menu-bar {
+    padding-block: 0.25rem max(0.25rem, env(safe-area-inset-bottom));
+  }
+
+  .view-controls {
+    column-gap: 0.25rem;
+  }
+
+  /* Lower, to leave more of the guitar and the Pedal. */
+  .menu-edge {
+    height: calc(2rem + env(safe-area-inset-top));
+  }
+
+  .menu[data-side='bottom'] .menu-edge {
+    height: calc(2rem + env(safe-area-inset-bottom));
+  }
+
+  .real-guitar-status {
+    bottom: 1.6rem;
   }
 
   .pedal {
-    margin-bottom: 0.25rem;
+    bottom: 1.6rem;
     padding: 0.25rem 1rem 0.5rem;
   }
 
@@ -1036,17 +1133,6 @@ main p {
   .control-knob {
     width: 3rem;
     height: 3rem;
-  }
-
-  .pattern-controls > .start-pattern {
-    min-height: 2.5rem;
-    padding: 0 0.6rem;
-    font-size: 0.875rem;
-  }
-
-  .pattern-controls .panel {
-    top: 6.25rem;
-    max-height: calc(100dvh - 6.75rem);
   }
 
   .choice-group + .panel-heading,
@@ -1074,6 +1160,16 @@ main p {
     padding: 0 0.25rem;
   }
 
+  .pedal {
+    left: 0.5rem;
+    width: calc(100vw - 1rem);
+  }
+
+  .close {
+    width: 2rem;
+    padding-inline: 0.5rem;
+  }
+
   .pedal-presets {
     margin-inline: -0.25rem;
   }
@@ -1084,11 +1180,6 @@ main p {
   h1 {
     position: absolute;
     clip-path: inset(50%);
-  }
-
-  header,
-  .settings {
-    column-gap: 0.25rem;
   }
 
   .choice-group span,

@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { positionsOf } from '../src/music/notes';
 import { standardTuning } from '../src/music/tuning';
 import { recordings } from '../src/sound/recordings';
-import { chooseSetting, click, heard, listen, nameEveryNote, ready } from './guitar';
+import { click, heard, listen, nameEveryNote, openMenu, openPanel, panelButton, panelOf, pick, ready } from './guitar';
 
 test.use({ locale: 'en-US', viewport: { width: 1440, height: 900 } });
 
@@ -69,7 +69,8 @@ async function pluck(page: Page, file: string, volume?: number, semitones?: numb
   );
 }
 
-const panelButton = (page: Page) => page.locator('.real-guitar > .panel-button');
+const guitarButton = (page: Page) => panelButton(page, 'real-guitar');
+const openGuitar = (page: Page) => openPanel(page, 'real-guitar');
 const detectedName = (page: Page) => page.locator('.detected-note strong');
 const detected = (page: Page, only = '') =>
   page.locator(`[data-detected-string]${only}`).evaluateAll((marks) =>
@@ -79,7 +80,7 @@ const positions = (note: number) => positionsOf(note, standardTuning).map(({ str
 
 async function connect(page: Page) {
   await page.goto('/');
-  await panelButton(page).click();
+  await openGuitar(page);
   await page.getByRole('button', { name: 'Connect guitar' }).click();
   await expect(page.getByRole('button', { name: 'Disconnect' })).toBeVisible();
 }
@@ -99,14 +100,14 @@ test('names the Note, emphasises the framed Region, and clears when the string s
   await plugIn(page);
   await connect(page);
   await page.keyboard.press('Escape');
-  await page.getByRole('radio', { name: 'Frets 5–9' }).check();
+  await pick(page, 'Frets 5–9');
   await pluck(page, 'E4');
   await expect(detectedName(page)).toHaveText('E');
   expect(await detected(page)).toEqual(['1:0', '2:5', '3:9', '4:14', '5:19']);
   expect(await detected(page, '[data-framed=true]')).toEqual(['2:5', '3:9']);
-  await page.getByRole('radio', { name: 'Whole guitar' }).check();
+  await pick(page, 'Whole guitar');
   await expect.poll(() => detected(page, '[data-framed=true]')).toHaveLength(5);
-  await chooseSetting(page, 'Do Re Mi');
+  await pick(page, 'Do Re Mi');
   await expect(detectedName(page)).toHaveText('Mi');
   await page.evaluate(() => (window as unknown as { audioInterface: Interface }).audioInterface.mute());
   await expect(detectedName(page)).toBeHidden();
@@ -129,7 +130,7 @@ test('asks for an untouched signal, and can change input and disconnect', async 
   await expect(detectedName(page)).toHaveText('A');
   await page.getByRole('button', { name: 'Disconnect' }).click();
   await expect(detectedName(page)).toBeHidden();
-  await expect(panelButton(page)).toHaveText('Real guitar');
+  await expect(guitarButton(page)).toHaveText('Real guitar');
 });
 
 for (const [refusal, help] of [
@@ -140,13 +141,13 @@ for (const [refusal, help] of [
   test(`helps when the browser answers ${refusal}`, async ({ page }) => {
     await plugIn(page, refusal);
     await page.goto('/');
-    await panelButton(page).click();
+    await openGuitar(page);
     await page.getByRole('button', { name: 'Connect guitar' }).click();
     await expect(page.locator('.trouble')).toContainText(help);
     await expect(page.getByRole('button', { name: 'Connect guitar' })).toBeEnabled();
     await page.keyboard.press('Escape');
-    await chooseSetting(page, 'Português');
-    await expect(panelButton(page)).toHaveText('Guitarra real: confira');
+    await pick(page, 'Português');
+    await expect(guitarButton(page)).toHaveText('Guitarra real: confira');
   });
 }
 
@@ -166,11 +167,11 @@ test('writes the name on the string, and fits a small laptop', async ({ page }) 
   await page.setViewportSize({ width: 1024, height: 768 });
   await plugIn(page);
   await connect(page);
-  await expect(page.locator('.real-guitar .panel')).toBeInViewport({ ratio: 1 });
+  await expect(panelOf(page, 'real-guitar')).toBeInViewport({ ratio: 1 });
   await page.keyboard.press('Escape');
-  await chooseSetting(page, 'C D E');
+  await pick(page, 'C D E');
   await nameEveryNote(page);
-  await page.getByRole('radio', { name: 'Frets 1–5' }).check();
+  await pick(page, 'Frets 1–5');
   await pluck(page, 'A2');
   await expect(page.locator('[data-detected-string="5"] text')).toHaveText('A');
   expect(await detected(page, '[data-framed=true]')).toEqual(['5:0', '6:5']);
@@ -212,7 +213,8 @@ test('goes through the active Preset, and its echoes stop at once', async ({ pag
   await connect(page);
   await monitoring(page).check();
   await page.keyboard.press('Escape');
-  await page.locator('.pedal-area > button').click();
+  await openMenu(page);
+  await panelButton(page, 'pedal').click();
   await pluck(page, 'E2');
   await expect.poll(() => heard(page)).toBeGreaterThan(0.01);
   await page.getByRole('slider', { name: 'Volume' }).press('Home');
@@ -225,7 +227,7 @@ test('goes through the active Preset, and its echoes stop at once', async ({ pag
   await page.evaluate(() => (window as unknown as { audioInterface: Interface }).audioInterface.mute());
   await page.waitForTimeout(300);
   expect(await heard(page)).toBeGreaterThan(0.002);
-  await panelButton(page).click();
+  await openGuitar(page);
   await monitoring(page).uncheck();
   await page.waitForTimeout(250);
   expect(await heard(page)).toBeLessThan(0.0001);
@@ -270,31 +272,31 @@ test('finds Drop D from the open strings, and the whole neck follows it', async 
   expect(await heardStrings(page)).toEqual(['D', 'A', 'D', 'G', 'B', 'E']);
   await expect(page.locator('.ask')).toHaveText('Drop D');
   await page.getByRole('button', { name: 'Use this tuning' }).click();
-  await expect(panelButton(page)).toHaveText('Real guitar: Drop D');
+  await expect(guitarButton(page)).toHaveText('Real guitar: Drop D');
   await page.keyboard.press('Escape');
 
   await pluck(page, 'E2', 0.5, -2);
   await expect.poll(() => detected(page)).toEqual(['6:0']);
   await pluck(page, 'A2');
   await expect.poll(() => detected(page)).toEqual(['5:0', '6:7']);
-  await chooseSetting(page, 'C D E');
+  await pick(page, 'C D E');
   await expect(page.locator('[data-name-string="6"][data-name-fret="0"]')).toHaveText('D');
-  await page.getByRole('button', { name: 'Scale' }).click();
+  await openPanel(page, 'scale');
   await page.getByRole('radio', { name: 'Minor pentatonic' }).check();
   await page.keyboard.press('Escape');
   // From C: C D# F G A#, and the 6th string now has C at the 10th fret.
   await expect(page.locator('[data-scale-string="6"][data-scale-fret="10"]')).toHaveAttribute('data-root', 'true');
 
   // D major can use the low string now, and goes back to its usual shape with the Tuning.
-  await page.getByRole('button', { name: 'Chord' }).click();
+  await openPanel(page, 'chord');
   await page.getByRole('radio', { name: 'D major' }).check();
   await page.keyboard.press('Escape');
   const lowString = page.locator('[data-chord-string="6"]');
   await expect(lowString).toHaveAttribute('data-chord-use', 'open');
   await expect(lowString).toHaveAttribute('data-root', 'true');
-  await panelButton(page).click();
+  await openGuitar(page);
   await page.getByRole('button', { name: 'Back to standard tuning' }).click();
-  await expect(panelButton(page)).toHaveText('Real guitar: on');
+  await expect(guitarButton(page)).toHaveText('Real guitar: on');
   await expect(lowString).toHaveAttribute('data-chord-use', 'unused');
 });
 
@@ -305,17 +307,17 @@ test('goes back to Standard Tuning when the guitar is disconnected', async ({ pa
   await playOpenStrings(page, [-1, -1, -1, -1, -1, -1]);
   await page.getByRole('button', { name: 'Use this tuning' }).click();
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Chord' }).click();
+  await openPanel(page, 'chord');
   await page.getByRole('radio', { name: 'D# major' }).check();
   await page.keyboard.press('Escape');
   await expect(page.locator('.chord-marks')).toBeVisible();
 
-  await panelButton(page).click();
+  await openGuitar(page);
   await page.getByRole('button', { name: 'Disconnect' }).click();
-  await expect(panelButton(page)).toHaveText('Real guitar');
+  await expect(guitarButton(page)).toHaveText('Real guitar');
   await expect(page.locator('.chord-marks')).toHaveCount(0);
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Chord' }).click();
+  await openPanel(page, 'chord');
   await expect(page.getByRole('radio', { name: 'D# major' })).toHaveCount(0);
   await expect(page.getByRole('radio', { name: 'C major' })).toBeVisible();
 });

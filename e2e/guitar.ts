@@ -59,20 +59,50 @@ export async function dragFingers(page: Page, fingers: { from: Point; to: Point 
   await touch('touchEnd', []);
 }
 
-/** Changes a setting that smaller screens keep behind a button. */
-async function changeSetting(page: Page, setting: Locator) {
-  const panel = page.getByRole('button', { name: /^(Settings|Ajustes)$/ });
-  const hidden = !(await setting.isVisible());
-  if (hidden) await panel.click();
-  await setting.check();
-  if (hidden) await page.keyboard.press('Escape');
+/** Brings the mouse to an edge of the screen, where a Menu is hidden. */
+export async function openMenu(page: Page, side: 'top' | 'bottom' = 'top') {
+  const { width, height } = page.viewportSize()!;
+  // Again if needed, because a page that is still starting does not notice the mouse.
+  await expect(async () => {
+    for (const inset of [8, 5]) await page.mouse.move(width / 2, side === 'top' ? inset : height - inset);
+    await expect(page.locator(`.menu[data-side=${side}]`)).toHaveAttribute('data-open', 'true', { timeout: 500 });
+  }).toPass({ timeout: 5000 });
 }
 
-export const chooseSetting = (page: Page, name: string) =>
-  changeSetting(page, page.getByRole('radio', { name }));
+export const panelOf = (page: Page, name: string) => page.locator(`.panel[data-name=${name}]`);
+export const panelButton = (page: Page, name: string) => page.locator(`[data-panel=${name}]`);
 
-export const nameEveryNote = (page: Page) =>
-  changeSetting(page, page.getByRole('switch', { name: /^(All notes|Todas as notas)$/ }));
+/** Opens a panel of the Menu, and tells whether it was closed before. */
+export async function openPanel(page: Page, name: string) {
+  if (await panelOf(page, name).isVisible()) return false;
+  await openMenu(page);
+  await panelButton(page, name).click();
+  return true;
+}
+
+/** Makes a control of the Menus visible, changes it, and closes the panel again if it was closed. */
+async function change(page: Page, control: Locator, act: () => Promise<void>) {
+  const { panel, side } = await control.evaluate((element) => ({
+    panel: element.closest<HTMLElement>('.panel')?.dataset.name,
+    side: element.closest<HTMLElement>('.menu')!.dataset.side as 'top' | 'bottom',
+  }));
+  if (!panel) await openMenu(page, side);
+  const opened = panel !== undefined && (await openPanel(page, panel));
+  await act();
+  if (opened) await page.keyboard.press('Escape');
+}
+
+export const choiceOf = (page: Page, name: string) =>
+  page.getByRole('radio', { name, exact: true, includeHidden: true });
+
+export const pick = (page: Page, name: string) =>
+  change(page, choiceOf(page, name), () => choiceOf(page, name).check());
+
+export const everyNote = (page: Page) =>
+  page.getByRole('switch', { name: /^(All notes|Todas as notas)$/, includeHidden: true });
+
+export const nameEveryNote = (page: Page, on = true) =>
+  change(page, everyNote(page), () => everyNote(page).setChecked(on));
 
 /** Lets a test measure how loud the sound that reaches the speakers is. */
 export async function listen(page: Page) {

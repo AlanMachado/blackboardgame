@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { positionCentre } from '../src/guitar/geometry';
-import { click, drag, dragFingers, pointAt, ready, sounded } from './guitar';
+import { click, drag, dragFingers, openMenu, pointAt, ready, sounded } from './guitar';
 
 test.use({ locale: 'en-US', viewport: { width: 1440, height: 900 } });
 
@@ -115,6 +115,7 @@ test('the wheel moves sideways while Shift is held', async ({ page }) => {
 
 test('the buttons zoom, and the small guitar moves the view', async ({ page }) => {
   await page.goto('/');
+  await openMenu(page, 'bottom');
   const zoomOut = page.getByRole('button', { name: 'Zoom out' });
   await expect(zoomOut).toBeDisabled();
   const zoomIn = page.getByRole('button', { name: 'Zoom in' });

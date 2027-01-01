@@ -19,7 +19,7 @@ type Props = {
 export function ChordPicker({ text, names, chord, chords, standard, onChange }: Props) {
   const title = ({ root, kind }: OpenChord) => text.chordTitle(noteName(root, names), kind);
   return (
-    <Panel label={chord ? title(chord) : text.chord}>
+    <Panel name="chord" label={chord ? title(chord) : text.chord}>
       <p className="panel-heading">{text.chord}</p>
       <ChoiceGroup
         label={text.chord}

@@ -35,7 +35,9 @@ const en = {
   noteNames: 'Note names',
   noNames: 'No names',
   everyNote: 'All notes',
-  settings: 'Settings',
+  menu: 'Menu',
+  zoom: 'Zoom',
+  closePedal: 'Close the Pedal',
   tuning: {
     current: 'Tuning',
     find: 'Find tuning',
@@ -287,7 +289,9 @@ const ptBR: Messages = {
   noteNames: 'Nomes das notas',
   noNames: 'Sem nomes',
   everyNote: 'Todas as notas',
-  settings: 'Ajustes',
+  menu: 'Menu',
+  zoom: 'Zoom',
+  closePedal: 'Fechar o pedal',
   tuning: {
     current: 'Afinação',
     find: 'Reconhecer afinação',
